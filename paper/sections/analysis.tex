@@ -111,7 +111,11 @@ $w_1\ln(1+s)-w_2\ln[(1+2s)/(1+s)]>0$ by moving to target~1.
 \end{proof}
 
 For $s=9$ and $\rho=2$ the crossover is at $\theta^\star=23.25^\circ$: below it the robots
-split, above it they double up. With identical robots the two sides of every comparison
+split, above it they double up. Condition \eqref{eq:crossover} has a cleaner reading. Let
+$c_\theta=2-\ln[(1+s)^2-s^2\cos^2\theta]/\ln(1+s)$ be the curvature of the pair, the fraction of
+the second view lost to overlap. Then the second robot joins the first iff
+$\rho\,(1-c_\theta)\ge1$: the heavier target must outweigh the lighter one by more than the
+overlap discounts the second view. With identical robots the two sides of every comparison
 coincide, so inefficient equilibria need heterogeneous robots (\cref{sec:bad-equilibria}).
 % P: test_crossover_angle, test_identical_robots_have_only_optimal_equilibria
 
@@ -303,7 +307,31 @@ Milchtaich's results apply to exactly this class.
 
 Such games need not have a potential, so log-linear learning loses its optimality guarantee
 under count-only feedback. Weak acyclicity is what sample experimentation dynamics
-need~\cite{marden2009payoff}.
+need~\cite{marden2009payoff}. Count-only equilibria also lose the efficiency guarantee
+altogether, and the cause is heterogeneity rather than geometry.
+
+\begin{proposition}[Blocking]\label{prop:blocking}
+Two equally weighted targets have identity priors. Robot S adds $A\ge1$ at target~1 and $1$ at
+target~2; robot W adds $\varepsilon>0$ at both, and the lines of sight are arbitrary. Under
+count-only feedback, W at target~1 and S at target~2 is a strict equilibrium. It earns a share
+\[
+  \frac{\ln2+\ln(1+\varepsilon)}{\ln(1+A)+\ln(1+\varepsilon)}
+\]
+of the optimum, which tends to zero as $A\to\infty$ and $\varepsilon\to0$.
+\end{proposition}
+
+\begin{proof}
+Alone at target~2, S scores $\ln2$; beside W at target~1 it scores
+$\ln[(1+2A)/(1+A)]<\ln2$. Alone at target~1, W scores $\ln(1+\varepsilon)$; beside S at
+target~2 it scores $\ln[(1+2\varepsilon)/(1+\varepsilon)]<\ln(1+\varepsilon)$. The assignment
+earns $\ln2+\ln(1+\varepsilon)$. No assignment earns more than the sum of each robot's best
+value alone, $\ln(1+A)+\ln(1+\varepsilon)$, and S at target~1 with W at target~2 attains it.
+\end{proof}
+% P: test_count_only_blocking, test_count_only_blocking_falls_below_half
+
+S assumes that W duplicates its own strong measurement, so it values the shared target at less
+than $\ln2$, although it would add almost $\ln(1+A)$ there. With $A=99$ the blocking equilibrium
+earns $15\%$ of the optimum, against the half that exact feedback guarantees.
 
 \begin{proposition}[Own only]\label{prop:own}
 Under own-only feedback each robot has a dominant strategy,

@@ -1,4 +1,118 @@
 \section{Enumeration}\label{sec:numerics}
 
-% Phase 3: F2 crossover phase diagram, F3 worst equilibrium vs curvature,
-% F4 badness vs survival window, F6 feedback comparison and own-only collapse.
+Every result in this section comes from exhaustive enumeration. For each scene we evaluate all
+$M^N$ assignments, find the optimum, and list every pure equilibrium of the game the robots play
+under each feedback model, scoring all of them by $G$.
+
+The random scenes cover ten shapes, $N\in\{2,\dots,6\}$ robots and $M\in\{2,3\}$ targets, with
+1000 scenes each, so at most $3^6=729$ assignments per scene. Targets are placed uniformly in a
+$30\,$m square. Their priors are ellipses with standard deviations between $0.3$ and $1\,$m and
+uniform orientation, and their weights are uniform on $[0.5,2]$. Robots are placed uniformly,
+at least $5\,$m from every target. Each scene draws its range noise at $10\,$m log-uniformly
+between $0.05$ and $2\,$m, and each robot scales it by a log-uniform factor in
+$[\tfrac12,2]$. The information ratio $\alpha_{ij}$ then spans more than four orders of magnitude
+between its 1st and 99th percentiles, and the robots differ in quality as well as position.
+% Script: experiments/f3_curvature_bound.py (ensemble seed in looktogether.ensemble)
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f2_crossover.pdf}
+\caption{When the second robot joins the first (\cref{prop:crossover}). Lines: the analytic
+boundary $\rho\,(1-c_\theta)=1$ for three strengths $s$. Above a line, both robots observe
+target~1 in the optimum and in every equilibrium. Circles: crossover angles found by bisecting
+the enumerated optimum. The filled dot is the running example, $s=9$, $\rho=2$.}
+\label{fig:crossover}
+\end{figure}
+
+\subsection{When to double up}
+
+\Cref{fig:crossover} draws the crossover of \cref{prop:crossover}, and enumeration lands on the
+analytic boundary for all three strengths. With aligned views ($\theta=0$) the threshold is
+$1/(1-c)$ for the aligned pair: $\rho=1.7$ at $s=1$, $3.6$ at $s=9$ and $6.7$ at $s=100$. With
+perpendicular views it is $\rho=1$ at any strength. Stronger sensors make the boundary steeper.
+A second aligned view adds almost nothing once the first saturates, but a view from a different
+angle resolves a direction the first left open, and for strong sensors that is worth a lot: the
+$s=100$ boundary drops below the $s=9$ boundary beyond $9^\circ$.
+% Script: experiments/f2_crossover.py
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f3_curvature_bound.pdf}
+\caption{Worst pure equilibrium against total curvature, 10{,}000 random scenes. Dashed: the
+bound of \cref{thm:curvature} and Vetta's $\tfrac12$. Circles: the aligned two-robot scenes of
+\cref{thm:tight}, which attain the bound.}
+\label{fig:curvature}
+\end{figure}
+
+\subsection{How tight is the curvature bound?}
+
+\Cref{fig:curvature} plots the worst equilibrium of each random scene against its curvature.
+In $61\%$ of the scenes every equilibrium is optimal, and none falls below $1/(1+c)$, as
+\cref{thm:curvature} requires. Random geometry stays far from the bound, though. Among the
+5060 scenes with $c>0.8$, where the bound is below $0.56$, the worst equilibrium still earns
+$66\%$. Inefficient equilibria become more common as teams grow, from $13\%$ of two-robot scenes
+to $54\%$ of six-robot scenes, but they stay mild: the median inefficient scene sits $0.41$
+above its bound. The scenes that attain the bound need exactly aligned views and strongly
+unequal robots (\cref{thm:tight}), a combination random placement rarely produces. Curvature is
+a worst-case measure, and in typical scenes it overstates the loss.
+% Script: experiments/f3_curvature_bound.py
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f4_swap_window.pdf}
+\caption{The worse the swapped equilibrium, the less misalignment it survives
+(\cref{prop:swap}). For each weak strength $W$, the strong strength $S$ runs from $W$ to
+$W^2+W$. Lines: the analytic window \eqref{eq:window}. Circles: windows found by bisecting the
+enumerated equilibrium set. Each line ends, at zero misalignment, at the tight share $1/(1+c)$.}
+\label{fig:window}
+\end{figure}
+
+\subsection{Bad equilibria are fragile}
+
+\Cref{fig:window} traces the swapped family of \cref{prop:swap}. As $S$ rises from $W$ to
+$W^2+W$, the swap's share of the optimum falls from one to the tight value $1/(1+c)$, and the
+misalignment it survives falls from $90^\circ$ to zero. Enumeration matches \eqref{eq:window}
+at every point. The worst equilibria are therefore the most fragile: the swap with $S=19$,
+$W=4$ earns $54\%$ but survives only $6.6^\circ$ of misalignment. Near the bound the curves are
+nearly flat in share. For $W=4$, a swap that survives $10^\circ$ already earns $55\%$, so the last
+two percentage points of loss, down to the tight $53\%$, appear only in the final $10^\circ$ of
+alignment.
+% Script: experiments/f4_swap_window.py
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f6_feedback.pdf}
+\caption{What each feedback model costs. (a)~Fraction of the 10{,}000 random scenes whose worst
+equilibrium earns less than a share $x$ of the optimum, under each feedback model. (b)~The
+own-observation collapse of \cref{prop:own}: $N$ identical robots of strength $9$ with aligned
+views and $M=N$ targets. Lines: closed forms; circles: enumeration.}
+\label{fig:feedback}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Worst-equilibrium share of the optimum over 10{,}000 random scenes, and the fraction of
+scenes with an inefficient equilibrium.}
+\label{tab:feedback-ensemble}
+\small
+\input{figures/f6_table.tex}
+\end{table}
+
+\subsection{What each feedback model costs}
+
+\Cref{fig:feedback}(a) and \cref{tab:feedback-ensemble} compare the three feedback models on the
+same scenes. Exact feedback never falls below $66\%$. Count-only feedback is the worst of the
+three: $74\%$ of scenes have an inefficient count-only equilibrium, $2\%$ fall below one half,
+and the worst earns $23\%$. Its failure is the blocking of \cref{prop:blocking}. Every random
+scene has robots of unequal strength, because range and noise vary, so the full-overlap
+assumption misprices shared targets. Own-only feedback does better on these scenes, with a
+worst case of $49\%$. Its failure needs many robots herding onto one target
+(\cref{fig:feedback}(b)), which teams of at most six robots spread over at most three targets
+rarely produce. On the herding scene, exact and count-only feedback are both optimal, since
+identical robots with aligned views are exactly what count-only feedback assumes.
+
+More information is therefore not always better. Count-only feedback tells a robot more than
+own-only feedback, namely how many teammates share its target, yet its worst equilibrium is
+below own-only's in $56\%$ of the scenes. The count is combined with a wrong model of the
+teammates' quality, and that model, not the missing geometry, is what costs efficiency.
+% Script: experiments/f6_feedback.py

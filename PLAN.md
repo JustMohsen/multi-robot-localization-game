@@ -29,6 +29,8 @@ src/looktogether/
   objective.py    G(a), per-target gains, marginal contributions, curvature
   equilibria.py   enumeration: optimum, every pure equilibrium, worst-equilibrium ratio
   theory.py       closed forms stated in the paper, each checked against enumeration
+  ensemble.py     the random-scene ensemble behind F3 and F6, and its statistics
+  style.py        figure style: column widths, validated series colors, recessive chrome
   feedback.py     exact, count-only and own-observation rewards
   learners.py     payoff-based log-linear learning, sample experimentation dynamics
   patrol.py       paths, decision epochs, posterior carry, negotiate-then-act loop
