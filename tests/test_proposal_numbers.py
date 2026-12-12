@@ -199,3 +199,27 @@ def test_own_only_collapse_matches_enumeration(n_robots: int) -> None:
     )
     exact = enumerate_game(_herding_scene(n_robots, 9.0, eps))
     assert exact.worst_nash_ratio >= 0.5
+
+
+# Count-only blocking: a weak robot holds a target the strong robot undervalues.
+
+
+@pytest.mark.parametrize("strong", [3.0, 9.0, 99.0, 999.0])
+@pytest.mark.parametrize("misalignment", [0.0, 0.7, np.pi / 2])
+def test_count_only_blocking(strong: float, misalignment: float) -> None:
+    weak = 0.01
+    game = SensingGame.from_angles(
+        strength=[[strong, 1.0], [weak, weak]],
+        angle=[[0.0, 0.0], [misalignment, misalignment]],
+    )
+    count = enumerate_game(game, Feedback.COUNT_ONLY)
+    assert (1, 0) in {tuple(p) for p in count.nash_profiles}
+    assert count.optimal_gain == pytest.approx(np.log1p(strong) + np.log1p(weak))
+    assert count.worst_nash_ratio == pytest.approx(
+        float(theory.count_only_blocking_share(strong, weak))
+    )
+    assert enumerate_game(game).worst_nash_ratio >= 0.5
+
+
+def test_count_only_blocking_falls_below_half() -> None:
+    assert round(float(theory.count_only_blocking_share(99.0, 0.0)), 2) == 0.15

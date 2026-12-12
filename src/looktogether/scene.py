@@ -230,13 +230,15 @@ def random_scene(
     prior_std: tuple[float, float] = (0.3, 1.0),
     sensor: RangeSensor | None = None,
     weight_range: tuple[float, float] = (0.5, 2.0),
+    noise_spread: float = 1.0,
 ) -> Scene:
     """Random scene in a square arena of side `arena` metres.
 
     Targets are placed uniformly. Each robot is placed uniformly at least `min_range` metres from
     every target, which keeps the linearization valid. Each prior is an ellipse with standard
     deviations drawn from `prior_std` and a uniform orientation. The default sensor has 0.2 m
-    noise at 10 m.
+    noise at 10 m. With `noise_spread` k > 1, each robot's noise is scaled by a log-uniform
+    factor in [1/k, k], so robots differ in quality as well as position.
     """
     sensor = sensor or RangeSensor(sigma_ref=0.2, range_ref=10.0)
     target_xy = rng.uniform(0.0, arena, size=(n_targets, 2))
@@ -258,5 +260,9 @@ def random_scene(
     while len(robots) < n_robots:
         xy = rng.uniform(0.0, arena, size=2)
         if np.min(np.linalg.norm(target_xy - xy, axis=1)) >= min_range:
-            robots.append(Robot(position=(float(xy[0]), float(xy[1])), sensor=sensor))
+            own = sensor
+            if noise_spread > 1.0:
+                scale = float(np.exp(rng.uniform(-1.0, 1.0) * np.log(noise_spread)))
+                own = sensor.model_copy(update={"sigma_ref": sensor.sigma_ref * scale})
+            robots.append(Robot(position=(float(xy[0]), float(xy[1])), sensor=own))
     return Scene(robots=tuple(robots), targets=tuple(targets))

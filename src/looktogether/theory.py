@@ -110,3 +110,34 @@ def crowding_curvature_bound(n_robots: npt.ArrayLike, alpha_min: npt.ArrayLike) 
     """
     N = np.asarray(n_robots, dtype=float)
     return np.asarray(1.0 - np.log1p(2.0 / (N - 2.0)) / np.log1p(alpha_min))
+
+
+def pair_curvature(strength: npt.ArrayLike, angle: npt.ArrayLike) -> FloatArray:
+    """Curvature of two equal views of strength s at one target, meeting at `angle`.
+
+    The fraction of the second view lost to overlap: 2 - ln[(1+s)^2 - s^2 cos^2] / ln(1+s).
+    """
+    s = np.asarray(strength, dtype=float)
+    cos2 = np.cos(np.asarray(angle, dtype=float)) ** 2
+    return np.asarray(2.0 - np.log((1 + s) ** 2 - s**2 * cos2) / np.log1p(s))
+
+
+def crossover_weight_ratio(strength: npt.ArrayLike, angle: npt.ArrayLike) -> FloatArray:
+    """Weight ratio rho above which the second robot joins the first: 1 / (1 - c_theta).
+
+    Equivalent to the crossover angle: the second robot doubles up iff rho (1 - c_theta) >= 1,
+    with c_theta the curvature of the pair at that angle.
+    """
+    return np.asarray(1.0 / (1.0 - pair_curvature(strength, angle)))
+
+
+def count_only_blocking_share(strong: npt.ArrayLike, weak: npt.ArrayLike) -> FloatArray:
+    """Share of the optimum when a weak robot blocks a target under count-only feedback.
+
+    Two equally weighted targets, identity priors. Robot S adds `strong` at target 1 and 1 at
+    target 2; robot W adds `weak` at both. W at target 1 and S at target 2 is a strict
+    equilibrium of the count-only game, earning (ln 2 + ln(1+eps)) / (ln(1+A) + ln(1+eps)).
+    """
+    A = np.asarray(strong, dtype=float)
+    eps = np.asarray(weak, dtype=float)
+    return np.asarray((np.log(2.0) + np.log1p(eps)) / (np.log1p(A) + np.log1p(eps)))

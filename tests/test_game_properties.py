@@ -172,3 +172,15 @@ def test_crossover_decides_optimum_and_equilibria(strength: float, weight_ratio:
         both_at_1 = tuple(result.optimum) == (0, 0)
         assert both_at_1 == (np.cos(theta) ** 2 < K)
         assert result.worst_nash_ratio == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("strength", [1.0, 9.0, 100.0])
+def test_crossover_weight_ratio_inverts_crossover_angle(strength: float) -> None:
+    for rho in (1.1, 1.5, 2.0, 3.0):
+        theta = float(theory.crossover_angle(strength, rho))
+        if np.isfinite(theta) and theta > 0:
+            assert float(theory.crossover_weight_ratio(strength, theta)) == pytest.approx(rho)
+    assert float(theory.pair_curvature(strength, 0.0)) == pytest.approx(
+        float(theory.aligned_pair_curvature(strength))
+    )
+    assert float(theory.crossover_weight_ratio(strength, np.pi / 2)) == pytest.approx(1.0)

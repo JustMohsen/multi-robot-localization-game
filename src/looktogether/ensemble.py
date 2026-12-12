@@ -1,0 +1,80 @@
+"""Random-scene ensembles and their equilibrium statistics, shared by the enumeration figures."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import numpy as np
+import numpy.typing as npt
+
+from looktogether.equilibria import enumerate_game
+from looktogether.feedback import Feedback
+from looktogether.objective import curvature
+from looktogether.scene import RangeSensor, SensingGame, random_scene
+
+FloatArray = npt.NDArray[np.float64]
+
+SHAPES: tuple[tuple[int, int], ...] = tuple((n, m) for n in range(2, 7) for m in (2, 3))
+"""(N, M) pairs in the ensemble: up to six robots and three targets, at most 729 assignments."""
+
+
+def sample_games(
+    rng: np.random.Generator,
+    per_shape: int,
+    shapes: Sequence[tuple[int, int]] = SHAPES,
+    sigma_range: tuple[float, float] = (0.05, 2.0),
+    noise_spread: float = 2.0,
+) -> list[SensingGame]:
+    """Random geometric scenes, `per_shape` for each (N, M).
+
+    Each scene draws its sensor noise at 10 m log-uniformly from `sigma_range` metres, so the
+    signal-to-noise ratio, and with it the curvature, spans several orders of magnitude. Robots
+    then differ by up to a factor `noise_spread` in noise, and by their positions.
+    """
+    games = []
+    lo, hi = np.log(sigma_range[0]), np.log(sigma_range[1])
+    for n_robots, n_targets in shapes:
+        for _ in range(per_shape):
+            sensor = RangeSensor(sigma_ref=float(np.exp(rng.uniform(lo, hi))), range_ref=10.0)
+            scene = random_scene(rng, n_robots, n_targets, sensor=sensor, noise_spread=noise_spread)
+            games.append(scene.game())
+    return games
+
+
+def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
+    """Per-scene statistics: shape, curvature, SNR, and equilibrium shares under each feedback.
+
+    Shares are equilibrium team scores divided by the optimum, all scored by the true G.
+    """
+    rows: dict[str, list[float]] = {
+        "n_robots": [],
+        "n_targets": [],
+        "curvature": [],
+        "alpha_median": [],
+    }
+    for feedback in Feedback:
+        rows[f"worst_{feedback}"] = []
+        rows[f"best_{feedback}"] = []
+        rows[f"n_nash_{feedback}"] = []
+    for game in games:
+        rows["n_robots"].append(game.n_robots)
+        rows["n_targets"].append(game.n_targets)
+        rows["curvature"].append(curvature(game))
+        rows["alpha_median"].append(float(np.median(game.alpha)))
+        for feedback in Feedback:
+            result = enumerate_game(game, feedback)
+            rows[f"worst_{feedback}"].append(result.worst_nash_ratio)
+            rows[f"best_{feedback}"].append(result.best_nash_ratio)
+            rows[f"n_nash_{feedback}"].append(float(result.is_nash.sum()))
+    return {key: np.asarray(value, dtype=float) for key, value in rows.items()}
+
+
+ENSEMBLE_SEED = 20261211
+ENSEMBLE_PER_SHAPE = 1000
+"""The ensemble behind F3 and F6: 1000 scenes for each of the ten (N, M) shapes."""
+
+
+def default_ensemble() -> dict[str, FloatArray]:
+    """Statistics of the paper's random-scene ensemble, recomputed from its fixed seed."""
+    rng = np.random.default_rng(ENSEMBLE_SEED)
+    return summarize(sample_games(rng, ENSEMBLE_PER_SHAPE))
