@@ -8,5 +8,19 @@ Robots at fixed positions each choose one target to observe with a range sensor.
 
 - `SCOPE.md`: locked scope and effort budget
 - `PLAN.md`: phased plan, figure list, risks
+- `src/looktogether/`: the game engine: scenes, sensing, objective, feedback models, equilibrium enumeration, closed forms
+- `tests/`: every number in the analysis, plus the properties the proofs rely on, checked on random scenes
+- `paper/`: LaTeX source of the paper
 - `proposal/proposal.md`: research proposal
 - `local_data/`: local-only files, never committed
+
+## Reproduce
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```
+uv sync
+uv run pytest
+```
+
+The tests reproduce every number stated in the paper's analysis section.

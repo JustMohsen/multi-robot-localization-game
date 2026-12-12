@@ -1,0 +1,51 @@
+[project]
+name = "looktogether"
+version = "0.1.0"
+description = "Potential game for multi-robot target localization: viewing geometry, equilibrium efficiency, payoff-based learning."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/looktogether"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "experiments"]
+
+[tool.ruff.lint]
+# pep8-naming (N) stays off: math-style names such as P0, Lam, S, W match the paper.
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF", "PT", "NPY"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["looktogether"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["looktogether"]
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
