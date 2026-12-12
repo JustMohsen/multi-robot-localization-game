@@ -120,6 +120,7 @@ Robots drive fixed paths and replay the game at every decision epoch.
 - `patrol.py`:
   - paths: loops and patrol lines;
   - a decision epoch every $T$ seconds: negotiate on predicted rewards (a few dozen learner rounds, warm-started from the last assignment), then commit and observe;
+    F5 sets the budget: from a random start, log-linear learning is within one point of its final share by round 250, so warm starts must carry most of the work;
   - slew time cuts dwell, and information scales with the dwell fraction;
   - noise grows with range;
   - the posterior carries across epochs.
