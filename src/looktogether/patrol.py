@@ -48,6 +48,27 @@ class Path(BaseModel):
     speed: float = Field(default=1.0, ge=0, description="m/s.")
     offset: float = Field(default=0.0, ge=0, description="Arc length covered at t = 0, m.")
 
+    @classmethod
+    def arc(
+        cls,
+        center: Vec2,
+        radius: float,
+        start: float,
+        end: float,
+        speed: float = 1.0,
+        offset: float = 0.0,
+        resolution: float = np.pi / 90,
+    ) -> Path:
+        """Back and forth along a circular arc from angle `start` to `end`, rad, counterclockwise
+        if end > start. The arc is a polyline with vertices at most `resolution` rad apart."""
+        n = max(2, int(np.ceil(abs(end - start) / resolution)) + 1)
+        angle = np.linspace(start, end, n)
+        waypoints = tuple(
+            (float(center[0] + radius * np.cos(a)), float(center[1] + radius * np.sin(a)))
+            for a in angle
+        )
+        return cls(waypoints=waypoints, closed=False, speed=speed, offset=offset)
+
     @property
     def length(self) -> float:
         """Length of one lap of a loop, or of one pass of a line, m."""
@@ -317,36 +338,36 @@ def herding_patrol(
     heavy_weight: float = 3.0,
     slew_rate: float = 1.0,
     epoch: float = 6.0,
+    speed: float = 1.5,
 ) -> Patrol:
-    """The showcase: four robots that all see the heavy target along one line, and a fifth
-    that sees it across.
+    """The showcase: a herd that sees the heavy target H along one line, and a sweeper whose
+    view of H turns across it.
 
-    Robots 0-3 patrol parallel north-south lines west of the heavy target H, so their views of
-    H are within a few degrees of east-west. Robot 4 patrols north of H and sees it close to
-    north-south. Two light targets sit north and south of the western group. Every prior is a
-    1 m isotropic Gaussian.
+    H sits at the origin with two light targets 35 m to its west-northwest and west-southwest.
+    Every robot drives back and forth along an arc centred on H, so its range to H never
+    changes. Robots 0-2, the herd, patrol short arcs 16-18 m west of H. Robot 4 patrols a short
+    arc 22 m east of H, where its view is aligned with the herd's modulo pi. Robot 3, the
+    sweeper, starts among the herd 26 m out and sweeps 95 degrees to due north of H and back,
+    so its view of H turns from along the herd's line to across it. Every prior is a 1 m
+    isotropic Gaussian.
     """
     sensor = RangeSensor(sigma_ref=sigma_at_10m, range_ref=10.0)
-    western = [
+    arcs = ((160, 180, 16), (180, 200, 16), (170, 190, 18), (185, 90, 26), (350, 370, 22))
+    robots = tuple(
         PatrolRobot(
-            path=Path(waypoints=((x, -10.0), (x, 10.0)), closed=False, offset=5.0 * i),
+            path=Path.arc((0.0, 0.0), radius, np.radians(start), np.radians(end), speed=speed),
             sensor=sensor,
             slew_rate=slew_rate,
         )
-        for i, x in enumerate((-6.0, -2.0, 2.0, 6.0))
-    ]
-    flank = PatrolRobot(
-        path=Path(waypoints=((30.0, 22.0), (50.0, 22.0)), closed=False),
-        sensor=sensor,
-        slew_rate=slew_rate,
+        for start, end, radius in arcs
     )
     prior = ((1.0, 0.0), (0.0, 1.0))
     targets = (
-        Target(position=(40.0, 0.0), prior_cov=prior, weight=heavy_weight),
-        Target(position=(0.0, 28.0), prior_cov=prior),
-        Target(position=(0.0, -28.0), prior_cov=prior),
+        Target(position=(0.0, 0.0), prior_cov=prior, weight=heavy_weight),
+        Target(position=(-30.0, 18.0), prior_cov=prior),
+        Target(position=(-30.0, -18.0), prior_cov=prior),
     )
-    return Patrol(robots=(*western, flank), targets=targets, epoch=epoch)
+    return Patrol(robots=robots, targets=targets, epoch=epoch)
 
 
 def own_best(game: SensingGame) -> IntArray:

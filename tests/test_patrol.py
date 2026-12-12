@@ -159,3 +159,34 @@ def test_per_epoch_play_composes_over_the_run(n_robots: int) -> None:
         )
         assert worst.team_information[-1] >= clairvoyant / (2 + c) - 1e-9
         assert worst.team_information[-1] <= clairvoyant + 1e-9
+
+
+def test_arc_keeps_its_radius_and_turns_back() -> None:
+    path = Path.arc((2.0, -1.0), 10.0, np.pi, np.pi / 2, speed=2.0)
+    assert path.length == pytest.approx(10.0 * np.pi / 2, rel=1e-4)
+    t = np.linspace(0.0, 3 * path.length / 2.0, 400)
+    radius = np.linalg.norm(path.position(t) - (2.0, -1.0), axis=-1)
+    sag = 10.0 * (1 - np.cos(np.pi / 180))  # a chord of the default 2-degree resolution
+    assert np.all(radius <= 10.0 + 1e-12)
+    assert np.all(radius >= 10.0 - sag - 1e-12)
+    assert np.allclose(path.position(0.0), (-8.0, -1.0))
+    assert np.allclose(path.position(path.length / 2.0), (2.0, 9.0))
+    assert np.allclose(path.position(path.length), (-8.0, -1.0))
+
+
+def test_sweeper_view_turns_across_the_herd() -> None:
+    """Every robot keeps its range to the heavy target. At the start every view of it is
+    within 20 degrees of east-west, modulo pi; by the fifth epoch the sweeper's view is within
+    15 degrees of perpendicular to every other robot's."""
+    patrol = herding_patrol()
+    t = np.linspace(0.0, 25 * patrol.epoch, 301)
+    radius = np.linalg.norm(patrol.positions(t) - patrol.target_positions[0], axis=-1)
+    assert np.allclose(radius, radius[0], atol=0.05)
+
+    def angle(a: np.ndarray, b: float) -> np.ndarray:
+        return np.degrees(np.abs(np.angle(np.exp(2j * (a - b)))) / 2)
+
+    start = patrol.bearings(0.0)[:, 0]
+    assert angle(start, 0.0).max() <= 20.0 + 1e-9
+    later = patrol.bearings(4.5 * patrol.epoch)[:, 0]
+    assert np.delete(angle(later, later[3]), 3).min() >= 75.0
