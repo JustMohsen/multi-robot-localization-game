@@ -17,8 +17,8 @@ Seven phases against the locked scope in [SCOPE.md](SCOPE.md), inside the four-d
 | F5 | Learning curves: 2 learners × 2 feedback models, swapped and random scenes | 4 |
 | F6 | Feedback comparison table and own-observation collapse vs $N$ | 3 |
 | F7 | Patrol: team information over time, per-epoch share against $1/(1+c_k)$, herding, by feedback model | 5 |
-| V1 | Two-panel patrol video, exact vs own-observation feedback (locked) | 6 |
-| V2 | Static swapped-equilibrium clip, both learners side by side | 6 |
+| V1 | Two-panel patrol video, exact vs own-observation feedback, 8 epochs (locked) | 6 |
+| V2 | Static swapped-equilibrium clip: 2 learners × 2 feedback models | 6 |
 
 ## Layout
 
@@ -136,9 +136,10 @@ Robots drive fixed paths and replay the game at every decision epoch.
 ## Phase 6: visualization
 
 - `render.py`: scene maps and animations.
-- F1: scene maps for the two-robot example.
-- V1: the two-panel patrol video. Negotiation shows as flickering dashed lines, committed looks as solid lines, ellipses shrink, and a team-information trace runs underneath.
-- V2: the static swapped-equilibrium clip, both learners side by side.
+- F1: scene maps for the two-robot example. Every view drawn is 10 m long, so the optima score as in the example's table.
+- V1: the two-panel patrol video of F7's herding patrol. Negotiation shows as flickering dashed lines, committed looks as solid lines, ellipses shrink, and each team's information over the myopic reference's runs underneath.
+  - 8 epochs, which cover herding and its correction. A 25-epoch cut waits on extending the scope to moving targets.
+- V2: escaping the swapped equilibrium, both learners under exact and count-only feedback, each panel the run with the median escape time.
 - MP4 through ffmpeg, GIF fallback.
 - **Exit:** V1 renders end to end from one command.
 
