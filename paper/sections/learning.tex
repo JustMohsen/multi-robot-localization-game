@@ -3,7 +3,7 @@
 An equilibrium matters only if the robots can reach it with what they observe. Both learners we
 test are payoff-based: each robot sees its own action and the reward it received, and nothing
 about the other robots. The feedback model changes only that reward, so either learner runs
-unchanged under all three. We divide rewards by $G(\astar)$, which makes the optimum $1$ and
+unchanged under all four. We divide rewards by $G(\astar)$, which makes the optimum $1$ and
 puts temperatures and tolerances in units of the optimum, the normalization both analyses
 assume.
 
@@ -124,7 +124,7 @@ $3000$ rounds.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
-\caption{The patrol of \cref{sec:arc-patrol} under each feedback model, $25$ epochs of $6\,$s,
+\caption{The patrol of \cref{sec:arc-patrol} under three feedback models, $25$ epochs of $6\,$s,
 mean of $20$ runs. (a)~Team information relative to the myopic reference, which commits each epoch game's
 optimum; bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own
 game's optimum, against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots
@@ -146,6 +146,11 @@ Under count-only feedback both learners settle near $0.90$ to $0.92$, with a 5th
 $0.66$ to $0.69$ and single runs as low as $0.36$. Learning avoids the worst count-only
 equilibria, which average $0.83$, but closes little of the gap to exact feedback. The feedback
 model, not the learner, sets the ceiling.
+
+Strength-sum feedback, not plotted, lands between the two: log-linear learning commits $0.951$
+of the optimum on average and sample experimentation $0.958$. Here log-linear learning
+maximizes $\hat G$, not $G$ (\cref{thm:strength}), and $\hat G$'s maximizer earns $0.962$ on
+average and never less than $0.72$. The ceiling again comes from the feedback model.
 
 Neither learner stops exploring, so the assignment the team commits to is not always an
 equilibrium. Under exact feedback $1\%$ of runs commit more than five points below their

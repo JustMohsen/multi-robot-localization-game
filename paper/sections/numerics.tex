@@ -100,19 +100,28 @@ scenes with an inefficient equilibrium.}
 
 \subsection{What each feedback model costs}
 
-\Cref{fig:feedback}(a) and \cref{tab:feedback-ensemble} compare the three feedback models on the
-same scenes. Exact feedback never falls below $66\%$. Count-only feedback is the worst of the
-three: $74\%$ of scenes have an inefficient count-only equilibrium, $2\%$ fall below one half,
-and the worst earns $23\%$. Its failure is the blocking of \cref{prop:blocking}. Every random
-scene has robots of unequal strength, because range and noise vary, so the full-overlap
-assumption misprices shared targets. Own-only feedback does better on these scenes, with a
-worst case of $49\%$. Its failure needs many robots herding onto one target
-(\cref{fig:feedback}(b)), which teams of at most six robots spread over at most three targets
-rarely produce. On the herding scene, exact and count-only feedback are both optimal, since
-identical robots with aligned views are exactly what count-only feedback assumes.
+\Cref{fig:feedback}(a) and \cref{tab:feedback-ensemble} compare the four feedback models on the
+same scenes. Exact feedback never falls below $66\%$. Count-only feedback is the worst:
+$74\%$ of scenes have an inefficient count-only equilibrium, $2\%$ fall below one half, and the
+worst earns $23\%$. Its failure is the blocking of \cref{prop:blocking}. Every random scene has
+robots of unequal strength, because range and noise vary, so the full-overlap assumption
+misprices shared targets. Own-only feedback does better on these scenes, with a worst case of
+$49\%$. Its failure needs many robots herding onto one target (\cref{fig:feedback}(b)), which
+teams of at most six robots spread over at most three targets rarely produce. On the herding
+scene, exact, strength-sum and count-only feedback are all optimal, since identical robots with
+aligned views are exactly what the aligned models assume.
 
 More information is therefore not always better. Count-only feedback tells a robot more than
 own-only feedback, namely how many teammates share its target, yet its worst equilibrium is
-below own-only's in $56\%$ of the scenes. The count is combined with a wrong model of the
-teammates' quality, and that model, not the missing geometry, is what costs efficiency.
+below own-only's in $56\%$ of the scenes. The count comes with a wrong model of the teammates'
+strength, and strength-sum feedback isolates that error. It sends one number per target, as
+count-only feedback does, but the right one. Its worst equilibrium beats count-only's on $54\%$
+of scenes and trails it on $9\%$, and it never falls below $57\%$. \Cref{thm:strength}
+guarantees from $28\%$ to $99\%$ on these scenes, $49\%$ at the median, and every scene clears
+its bound. Of count-only's mean loss against exact feedback, $0.143$, strength sums
+recover $0.093$. The remaining $0.050$ is the price of ignoring directions, and it leaves
+strength-sum and own-only feedback level on average, at $0.922$ and $0.924$; each is ahead on
+about a third of the scenes. Their failures differ in kind. Strength sum splits robots whose
+views are perpendicular, and \cref{thm:strength} bounds the loss. Own only stacks robots whose
+views are aligned, and nothing bounds it.
 % Script: experiments/f6_feedback.py

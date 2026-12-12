@@ -13,10 +13,12 @@ practice, and the bound is best read as a guarantee against adversarial geometry
 robot's target, which a fusion node per target can return. The cheaper rewards replace it with
 an assumption about teammates, and a wrong assumption costs more than none: count-only feedback,
 which assumes every teammate duplicates a robot's own measurement, has a worse worst
-equilibrium than own-only feedback on $56\%$ of random scenes. A cheap repair suggests itself:
-report each co-observer's $\alpha$ along with the count. With aligned views that is the exact
-reward, and it undoes the blocking of \cref{prop:blocking} whenever $A>1+\varepsilon$, since the
-strong robot then sees that its partner is weak. We have not tested it on random scenes.
+equilibrium than own-only feedback on $56\%$ of random scenes. The right single number repairs
+most of this. Strength-sum feedback sends the trace of the co-observers' information instead of
+their count, restores a potential, and guarantees a quarter of the optimum
+(\cref{thm:strength}). What it still lacks is direction: the loss it leaves, about a third of
+count-only's on random scenes, is what the other two numbers of the information matrix are
+worth.
 
 \emph{Synergy under pose uncertainty.} Our robots know where they are, so their measurements are
 conditionally independent given the targets, and information gain is

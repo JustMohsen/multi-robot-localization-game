@@ -379,6 +379,59 @@ views are perpendicular. Own only assumes none, so it doubles them up even when 
 are aligned.
 % P: test_feedback_table, test_feedback_table_rounded
 
+Strength-sum feedback keeps the aligned view but prices co-observers at their true strengths. It
+agrees with count only on the two-robot example, whose robots are identical, so it inherits the
+geometric error. It drops the heterogeneity error behind blocking, and it is the only cheap
+model that keeps a potential and a constant guarantee.
+
+\begin{proposition}[Aligned surrogate]\label{prop:surrogate}
+Let $\hat G(a)=\sum_jw_j\ln\big(1+\sum_{i:a_i=j}\alpha_{ij}\big)$. (i)~Each robot's
+strength-sum reward is $\hat G(a)-\hat G(a_{-i})$, so $\hat G$ is an exact potential.
+(ii)~$\tfrac12G(a)\le\hat G(a)\le G(a)$ for every $a$, with equality on the right iff every
+target's views are aligned. (iii)~Each robot's strength-sum reward is at most its exact reward.
+\end{proposition}
+
+\begin{proof}
+(i) Robot $i$ at $j$ changes only target $j$'s term, from $w_j\ln(1+A_{-i})$ to
+$w_j\ln(1+A_{-i}+\alpha_{ij})$. (ii) In the prior's metric target $j$'s information is
+$I+M$ with $M=\sum_k\alpha_{kj}v_kv_k^\T$, unit $v_k\propto P_{0,j}^{1/2}u_{kj}$, and
+$\operatorname{tr}M=\sum_k\alpha_{kj}$. With eigenvalues $\lambda_1,\lambda_2\ge0$ of $M$,
+$1+\lambda_1+\lambda_2\le(1+\lambda_1)(1+\lambda_2)\le(1+\lambda_1+\lambda_2)^2$; the left
+inequality is tight iff $M$ has rank one, that is, iff the views are aligned. (iii) The exact
+reward is $w_j\ln\big(1+\alpha_{ij}v_i^\T(I+M_{-i})^{-1}v_i\big)$ by the matrix determinant
+lemma, and Cauchy--Schwarz gives $v_i^\T(I+M_{-i})^{-1}v_i\ge1/v_i^\T(I+M_{-i})v_i\ge
+1/(1+A_{-i})$.
+\end{proof}
+% Q: test_strength_sum_is_exact_when_views_align, test_aligned_gain_is_an_exact_potential,
+%    test_aligned_gain_sits_between_half_and_all_of_the_gain, test_strength_sum_never_overstates_a_contribution
+
+By (iii) a strength-sum robot never overvalues a shared target, so it errs toward spreading out.
+By (i) log-linear learning still has a potential to maximize, though it is $\hat G$, not $G$.
+
+\begin{theorem}[Strength-sum efficiency]\label{thm:strength}
+Let $\hat c$ be the total curvature of $\hat G$, and $\rho=\max_a\hat G(a)/G(\astar)$, so
+$\rho\in[\tfrac12,1]$. Under strength-sum feedback every CCE $\sigma$ satisfies
+\[
+  \E_{a\sim\sigma}[G(a)]\ \ge\ \frac{\rho}{1+\hat c}\,G(\astar)\ \ge\ \tfrac14\,G(\astar),
+\]
+and the maximizer $\hat a$ of $\hat G$ earns $G(\hat a)\ge\rho\,G(\astar)$.
+\end{theorem}
+
+\begin{proof}
+$\hat G$ is monotone and submodular in the set of observations: each term is a concave function
+of a sum of nonnegative strengths. Its rewards are its marginal contributions
+(\cref{prop:surrogate}), so the proof of \cref{thm:curvature} applies to $\hat G$ unchanged and
+gives $\E[\hat G(a)]\ge\hat G(\hat a)/(1+\hat c)$. Then $G\ge\hat G$ gives the first bound, and
+$\hat c\le1$, $\rho\ge\frac12$ the second. Finally $G(\hat a)\ge\hat G(\hat a)=\rho\,G(\astar)$.
+\end{proof}
+% Q: test_strength_sum_equilibria_meet_their_bound, test_aligned_curvature_matches_its_definition
+
+On the blocking scene of \cref{prop:blocking}, S beside W at target~1 would earn
+$\ln[1+A/(1+\varepsilon)]$, more than the $\ln2$ it earns alone at target~2 whenever
+$A>1+\varepsilon$, so the blocking equilibrium disappears. On the herding scene of
+\cref{prop:own} the views are aligned, so strength-sum feedback is exact there and optimal.
+% Q: test_strength_sum_lifts_count_only_blocking, test_strength_sum_is_optimal_on_the_herding_scene
+
 \begin{table}[t]
 \centering
 \caption{Equilibrium team score of the two-robot example under each feedback model, by the
@@ -389,6 +442,7 @@ angle between the robots' views of target~1, with its share of the optimum.}\lab
   Feedback & Aligned & Perpendicular \\
   \midrule
   Exact & 6.91 (optimal) & 9.21 (optimal) \\
+  Strength sum & 6.91 (optimal) & 6.91 (75\%) \\
   Count only & 6.91 (optimal) & 6.91 (75\%) \\
   Own only & 5.89 (85\%) & 9.21 (optimal) \\
   \bottomrule

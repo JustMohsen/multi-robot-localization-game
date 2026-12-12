@@ -60,24 +60,31 @@ $G(a)/G(\astar)$, with $\astar\in\arg\max_a G(a)$.
 \subsection{Feedback models}\label{sec:feedback-models}
 
 The exact reward \eqref{eq:wlu} requires knowing how a robot's view overlaps with those of its
-co-observers. A fusion node at each target could return it. We also consider two cheaper
-rewards. They differ only in what a robot assumes about the views of the $n_j(a)$ robots
-observing its target $j=a_i$, itself included: their directions and their strengths. Let $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$.
+co-observers, the $n_j(a)-1$ other robots observing its target $j=a_i$. A fusion node at each
+target could return their summed information matrix, three numbers. We also consider three
+cheaper rewards. Each scores robot $i$ as if every view of its target were aligned with its own,
+which makes views of strengths $\alpha_1,\dots,\alpha_n$ worth $w_j\ln(1+\sum_k\alpha_k)$
+together, and they differ only in the co-observers' summed strength $A_{-i}$ they assume. Let
+$\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$.
 
 \begin{center}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lll@{}}
   \toprule
-  Feedback & Reward of robot $i$ at $j=a_i$ & Assumed overlap \\
+  Feedback & Reward of robot $i$ at $j=a_i$ & Co-observers \\
   \midrule
   Exact & $G(a)-G(a_{-i})$ & True geometry \\
-  Count only & $w_j\ln\frac{1+n_j\alpha_{ij}}{1+(n_j-1)\alpha_{ij}}$ & Full \\
+  Strength sum & $w_j\ln\big(1+\frac{\alpha_{ij}}{1+A_{-i}}\big)$ & Aligned, true $\alpha$ \\
+  Count only & $w_j\ln\frac{1+n_j\alpha_{ij}}{1+(n_j-1)\alpha_{ij}}$ & Copies of $i$ \\
   Own only & $w_j\ln(1+\alpha_{ij})$ & None \\
   \bottomrule
 \end{tabular}
 \end{center}
 
-\noindent Count-only feedback is the exact reward if every co-observer duplicated robot $i$'s own
-measurement. Own-only feedback is the exact reward if robot $i$ were alone at its target. Under
-every feedback model, the robots play the game their rewards define, and the team is scored by
-$G$.
+\noindent Strength-sum feedback reports the true $A_{-i}=\sum_{k\ne i:\,a_k=j}\alpha_{kj}$, the
+trace of the co-observers' information in the prior's metric: one number per target. Count-only
+feedback also sends one number, the count, and is the exact reward if every co-observer
+duplicated robot $i$'s measurement. Own-only feedback sends nothing and is the exact reward if
+robot $i$ were alone at its target. Under every feedback model, the robots play the game their
+rewards define, and the team is scored by $G$.
