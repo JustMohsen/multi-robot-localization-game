@@ -1,4 +1,60 @@
 \section{Discussion}\label{sec:discussion}
 
-% Phase 7: synergy under pose uncertainty, utility design~\cite{chandan2021}, limits of
-% per-epoch guarantees, conclusion.
+\emph{What geometry buys.} For range sensing, curvature alone sets the worst case:
+\cref{thm:tight} attains the bound of \cref{thm:curvature}, so no argument from viewing
+geometry improves on it without first lowering $c$. The scenes that attain it are special,
+though. They need exactly aligned views and strongly unequal robots, their bad equilibria vanish
+under a few degrees of misalignment, and those equilibria are shallow enough that log-linear
+learning leaves them within a few hundred rounds. On random scenes the worst equilibrium sits
+far above the bound. Under exact feedback, then, distributing the decision costs little in
+practice, and the bound is best read as a guarantee against adversarial geometry.
+
+\emph{Feedback is the real cost.} The exact reward needs only the posterior information at the
+robot's target, which a fusion node per target can return. The cheaper rewards replace it with
+an assumption about teammates, and a wrong assumption costs more than none: count-only feedback,
+which assumes every teammate duplicates a robot's own measurement, has a worse worst
+equilibrium than own-only feedback on $56\%$ of random scenes. A cheap repair suggests itself:
+report each co-observer's $\alpha$ along with the count. With aligned views that is the exact
+reward, and it undoes the blocking of \cref{prop:blocking} whenever $A>1+\varepsilon$, since the
+strong robot then sees that its partner is weak. We have not tested it on random scenes.
+
+\emph{Synergy under pose uncertainty.} Our robots know where they are, so their measurements are
+conditionally independent given the targets, and information gain is
+submodular~\cite{krause2005}; \cref{lem:pair} is that fact in geometric form. If the robots
+localize themselves from shared landmarks or from one another, their pose errors correlate, the
+conditional independence fails, and two observations can be worth more together than apart.
+Submodularity, Vetta's bound and \cref{thm:curvature} then all lapse, and the choice of reward
+has to be revisited.
+
+\emph{Utility design.} The marginal contribution is one reward rule among many. When the
+welfare of a target depends only on how many robots observe it, the linear programs
+of~\cite{paccagnan2020,chandan2021} find the rule with the best worst-case efficiency. Identical
+robots with aligned views fall in that class, with welfare $w_j\ln(1+ns)$ for $n$ observers;
+general geometry does not, because the welfare depends on which robots share a target and from
+which directions. Whether a rule that knows the geometry can beat $1/(1+c)$ for range sensing is
+open.
+
+\emph{Limits of per-epoch guarantees.} On patrol every bound holds within an epoch, and without
+slew the epochs compose. Slew breaks the composition, because what an observation is worth then
+depends on the target the robot watched before. Myopic play also cannot plan for views that
+will open later: a robot about to see a target from a new angle might be better used elsewhere
+until then. Non-myopic planners~\cite{lee2018,atanasov2015} address this at higher cost. The
+patrol shows where feedback matters: in epochs whose information is large against the posterior
+along the directions it adds. With static targets the posterior eventually closes every
+direction. With moving targets process noise reopens them, so we expect the gap between feedback
+models to persist rather than fade.
+
+\emph{Predicted, not realized, information.} Every gain in the paper is predicted by
+linearizing at the prior mean, which holds while the prior is small against the range. We have
+not compared the predicted ellipses with those of an estimator on simulated ranges.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Paying each robot its marginal contribution to the team's information gain gives a potential
+game whose efficiency, for range sensing, viewing geometry governs through the curvature of the
+objective. Every coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum, and the
+bound is tight, but the equilibria that attain it are fragile and shallow, so exact feedback
+with payoff-based learning finds near-optimal assignments. The cheaper feedback models fail in
+opposite directions, and on random scenes the one that tells a robot more does worse. On patrol the per-epoch
+bounds hold throughout and, without slew, compose over the run. Moving targets, uncertain robot
+poses and non-myopic decisions are the next steps.

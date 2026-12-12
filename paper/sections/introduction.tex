@@ -1,12 +1,49 @@
 \section{Introduction}\label{sec:intro}
 
-% Phase 7: motivation, the question, contributions, related work.
-% Anchor: Arslan, Marden and Shamma frame vehicle-target assignment as a potential game with
-% marginal-contribution utilities~\cite{arslan2007}. New here: viewing geometry sets the curvature
-% of the objective, and curvature controls equilibrium efficiency.
-
 Two robots have a clear view of a high-priority target. Should both observe it, or should one
 turn to a second target? A range measurement constrains a target's position along the line of
 sight. A second robot looking along the same line adds precision in that direction only; a robot
 looking from the side resolves the uncertainty across it. The right assignment depends on how
 much each view adds and on what the team gives up by leaving the other target alone.
+
+A team can settle the assignment centrally, by searching all $M^N$ assignments of $N$ robots to
+$M$ targets or by a greedy approximation. A distributed team lets each robot choose, and game
+theory supplies the incentive. Pay each robot its marginal contribution to the team objective,
+and the objective becomes an exact potential: a robot that improves its own reward improves the
+team's by the same amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} built
+this game for information-maximizing sensor planning. Its equilibria need not be optimal,
+though. Information gain is submodular, so every equilibrium earns at least half the
+optimum~\cite{vetta2002}, and that is all the general theory promises.
+
+This paper asks what the geometry of sensing adds to that promise, for robots that localize
+static targets with range sensors. Our contributions are the following.
+\begin{itemize}
+  \item \emph{Geometry.} Two range views of a target add their information exactly when they
+    are orthogonal in the metric of its prior, and otherwise fall short (\cref{lem:pair}):
+    watching together is never better than watching apart. Angles count modulo $\pi$, and a
+    closed-form crossover angle decides when two robots should share a target
+    (\cref{prop:crossover}).
+  \item \emph{Efficiency.} Geometry sets the total curvature $c$ of the objective, and every
+    coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum
+    (\cref{thm:curvature}). The bound is tight for aligned range sensors at every
+    $c\in(0,1)$ (\cref{thm:tight}), but the tight equilibria survive only a narrow window of
+    misalignment (\cref{prop:swap}), and on random scenes the worst equilibrium sits far above
+    the bound (\cref{sec:numerics}).
+  \item \emph{Feedback.} Two cheaper rewards tell a robot only how many teammates share its
+    target, or nothing about them. Both lose the guarantee: the first can block the optimum
+    (\cref{prop:blocking}), the second herds robots onto one target (\cref{prop:own}). On
+    random scenes the count-only reward is the worse of the two.
+  \item \emph{Learning.} Equilibria near the bound are shallow (\cref{prop:shallow}), so
+    payoff-based learners escape them. Under exact feedback both learners we test leave the
+    worst equilibrium of the swapped scene for its optimum; under count-only feedback its
+    barrier is $23$ times deeper, and escape slows accordingly (\cref{sec:learning}).
+  \item \emph{Patrol.} Robots that replay the game as they drive keep every per-epoch bound,
+    and without sensor slew the epochs compose: per-epoch equilibria earn at least
+    $1/(2+c)$ of the best plan fixed in advance (\cref{prop:composition}). In simulation a
+    target becomes worth watching when a robot's view turns into a direction the team has not
+    yet seen (\cref{sec:patrol}).
+\end{itemize}
+
+\Cref{sec:related} places the work, \cref{sec:model} states the model, \cref{sec:analysis}
+proves the results, and \cref{sec:numerics,sec:learning,sec:patrol} test them by enumeration,
+learning and a patrol simulation. Every number in the paper is produced by tested code.

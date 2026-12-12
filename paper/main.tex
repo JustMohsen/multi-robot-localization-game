@@ -26,28 +26,29 @@
 
 \title{Choosing Where to Look Together:\\A Potential Game for Multi-Robot Target Localization}
 
-% Author block is filled in with the final draft.
 \author{\IEEEauthorblockN{[author]}}
 
 \maketitle
 
 \begin{abstract}
-% Draft; revised once the numerics, learning and patrol results are in.
-Robots that localize targets with range sensors must decide which target each one observes.
-We pose this as a game in which each robot is paid its marginal contribution to the team's
-expected information gain, a log-determinant objective. The game has an exact potential, and
-because the objective is submodular, every equilibrium earns at least half the optimum. Viewing
-geometry sets the curvature $c$ of the objective, and we show that every coarse correlated
-equilibrium earns at least $1/(1+c)$ of the optimum. Two robots with orthogonal views add their
-information exactly, so $c=0$ and every equilibrium is optimal. Aligned views overlap, and we
-construct two-robot scenes in which an equilibrium earns exactly $1/(1+c)$ of the optimum for
-every $c\in(0,1)$, so the bound is tight for range sensing. Such equilibria survive only a
-narrow range of misalignment. We then compare payoff-based learners and three feedback models,
-which differ in what a robot assumes about its teammates' views, and run the game
-repeatedly on robots that patrol fixed paths.
+Robots that localize targets with range sensors must decide which target each one observes. We
+pose the decision as a game in which each robot is paid its marginal contribution to the team's
+log-determinant information gain, which makes the team objective an exact potential. Two range
+views of a target add their information exactly when they are orthogonal in the metric of its
+prior, and otherwise overlap; they never reinforce each other. This geometry sets the total
+curvature $c$ of the objective, and we prove that every coarse correlated equilibrium earns at
+least $1/(1+c)$ of the optimum. Two-robot scenes with aligned sensors attain the bound for every
+$c\in(0,1)$, but their bad equilibria vanish under a few degrees of misalignment, and they are
+shallow: payoff-based log-linear learning leaves them within a few hundred rounds. Cheaper
+feedback changes this. A robot told only how many teammates share its target can block the
+optimum, and on random scenes does worse than one that ignores its teammates, which herds. On
+robots that patrol fixed paths and replay the game every few seconds, the per-epoch bounds
+hold throughout and, without sensor slew, compose over the run: per-epoch equilibria earn at
+least $1/(2+c)$ of the best plan fixed in advance.
 \end{abstract}
 
 \input{sections/introduction}
+\input{sections/related}
 \input{sections/model}
 \input{sections/analysis}
 \input{sections/numerics}
