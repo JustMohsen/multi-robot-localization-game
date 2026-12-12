@@ -3,7 +3,8 @@
 \emph{What geometry buys.} For range sensing, curvature alone sets the worst case:
 \cref{thm:tight} attains the bound of \cref{thm:curvature}, so no argument from viewing
 geometry improves on it without first lowering $c$. The scenes that attain it are special,
-though. They need exactly aligned views and strongly unequal robots, their bad equilibria vanish
+though. They need exactly aligned views and strongly unequal robots, since identical robots
+with aligned views have no bad equilibria (\cref{prop:identical}). Their bad equilibria vanish
 under a few degrees of misalignment, and those equilibria are shallow enough that log-linear
 learning leaves them within a few hundred rounds. On random scenes the worst equilibrium sits
 far above the bound. Under exact feedback, then, distributing the decision costs little in
@@ -18,7 +19,9 @@ most of this. Strength-sum feedback sends the trace of the co-observers' informa
 their count, restores a potential, and guarantees a quarter of the optimum
 (\cref{thm:strength}). What it still lacks is direction: the loss it leaves, about a third of
 count-only's on random scenes, is what the other two numbers of the information matrix are
-worth.
+worth. The rule matters as much as the number. Paid by equal shares instead of marginal
+contributions, count-only feedback averages more than strength sums on random scenes, though its
+guarantee fades as $1/N$ (\cref{prop:equal-shares}).
 
 \emph{Synergy under pose uncertainty.} Our robots know where they are, so their measurements are
 conditionally independent given the targets, and information gain is
@@ -28,13 +31,17 @@ conditional independence fails, and two observations can be worth more together 
 Submodularity, Vetta's bound and \cref{thm:curvature} then all lapse, and the choice of reward
 has to be revisited.
 
-\emph{Utility design.} The marginal contribution is one reward rule among many. When the
-welfare of a target depends only on how many robots observe it, the linear programs
-of~\cite{paccagnan2020,chandan2021} find the rule with the best worst-case efficiency. Identical
-robots with aligned views fall in that class, with welfare $w_j\ln(1+ns)$ for $n$ observers;
-general geometry does not, because the welfare depends on which robots share a target and from
-which directions. Whether a rule that knows the geometry can beat $1/(1+c)$ for range sensing is
-open.
+\emph{Utility design.} When a target's welfare depends only on how many robots observe it, the
+linear programs of~\cite{paccagnan2020,chandan2021} settle the design question, but their worst
+cases rest on action sets that differ between robots. For robots that each pick one target, the
+marginal contribution is already optimal when the robots are identical and their views aligned
+(\cref{prop:identical}). Design pays where robots differ, which is also where count-only
+feedback fails, and there equal shares recover most of its loss (\cref{sec:design}). General
+geometry leaves the count-based class: a target's welfare depends on which robots share it and
+from which directions, and pairs no longer set the worst case. Whether a rule that knows the
+geometry can beat $1/(1+c)$ is still open. A natural candidate is the Shapley value of each
+target's gain among its observers, which reduces to equal shares for identical robots with
+aligned views.
 
 \emph{Limits of per-epoch guarantees.} On patrol every bound holds within an epoch, and without
 slew the epochs compose. Slew breaks the composition, because what an observation is worth then

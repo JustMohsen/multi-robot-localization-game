@@ -92,9 +92,11 @@ views and $M=N$ targets. Lines: closed forms; circles: enumeration.}
 \begin{table}[t]
 \centering
 \caption{Worst-equilibrium share of the optimum over 10{,}000 random scenes, and the fraction of
-scenes with an inefficient equilibrium.}
+scenes with an inefficient equilibrium. The last two rows pay count-only feedback by the rules
+of \cref{sec:design}.}
 \label{tab:feedback-ensemble}
 \small
+\setlength{\tabcolsep}{4pt}
 \input{figures/f6_table.tex}
 \end{table}
 
@@ -123,5 +125,126 @@ recover $0.093$. The remaining $0.050$ is the price of ignoring directions, and 
 strength-sum and own-only feedback level on average, at $0.922$ and $0.924$; each is ahead on
 about a third of the scenes. Their failures differ in kind. Strength sum splits robots whose
 views are perpendicular, and \cref{thm:strength} bounds the loss. Own only stacks robots whose
-views are aligned, and nothing bounds it.
+views are aligned, and its only guarantee, $1/N$ (\cref{prop:equal-shares}), fades as the team
+grows.
 % Script: experiments/f6_feedback.py
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f8_design.pdf}
+\caption{Designing the reward. (a,b)~Worst-case share of the optimum under three reward rules
+for a target worth $\ln(1+ns)$ to $n$ observers, over all games with at most $N$ robots and
+arbitrary action sets, from the programs of~\cite{paccagnan2020}: against team size at $s=9$,
+and against strength at $N=6$. Gray: the curvature bound $1/(1+c)$ of \cref{thm:curvature}.
+(c)~Fraction of the 10{,}000 random scenes whose worst equilibrium earns less than a share $x$
+of the optimum, under count-only feedback paid by each rule, with exact feedback for
+reference.}
+\label{fig:design}
+\end{figure*}
+
+\subsection{Designing the reward}\label{sec:design}
+
+The marginal contribution is one way to turn a target's value into rewards. When the value
+depends only on how many robots observe the target, $w_jW(n)$, a rule $f$ pays each of the $n$
+observers $w_jf(n)$. For such welfare, Paccagnan, Chandan and Marden~\cite{paccagnan2020}
+compute by linear program the exact worst-case share of the optimum that a rule's pure
+equilibria earn, over all games with at most $N$ robots and arbitrary action sets, and the rule
+that maximizes it. Identical robots with aligned views fall in this class, with
+$W(n)=\ln(1+ns)$. \Cref{fig:design}(a,b) compares the marginal rule $W(n)-W(n-1)$, equal shares
+$W(n)/n$ and the optimal rule.
+
+The marginal rule's worst case is set by the first pair alone. It equals $1/(1+c_2)$, with pair
+curvature $c_2=1-[W(2)-W(1)]/W(1)$, for every $N$ from $2$ to $20$: at $s=9$ it stays at $0.58$
+while $1/(1+c)$ falls toward one half. Design improves on it. At $s=9$ the optimal rule
+guarantees $0.76$ for two robots and $0.72$ for any team from six to twenty, and equal shares
+$0.73$ down to $0.67$. Equal shares are not uniformly better than the marginal rule, though.
+They pay generously for company, which costs most when robots are weak: at $s=0.1$ and $N=20$
+they guarantee $0.88$ against the marginal rule's $0.92$.
+% Q: test_marginal_contribution_is_set_by_the_pair, test_program_values_quoted_in_the_paper
+
+These worst cases need robots that differ.
+
+\begin{proposition}[Identical robots]\label{prop:identical}
+If every robot adds $\alpha_j$ at target~$j$ and each target's views are aligned, every
+equilibrium under exact, strength-sum or count-only feedback is optimal.
+\end{proposition}
+
+\begin{proof}
+All three pay the marginal contribution
+$\Delta_j(n_j)=w_j\ln\frac{1+n_j\alpha_j}{1+(n_j-1)\alpha_j}$, which decreases in $n_j$, and
+$G(a)=\sum_j\sum_{t\le n_j}\Delta_j(t)$. At an equilibrium no robot gains by moving, so each
+term of this sum is at least each term $\Delta_k(t)$, $t>n_k$, that it leaves out. Every
+assignment scores a sum of $N$ terms from the same collection, so none scores more.
+\end{proof}
+% Q: test_identical_aligned_robots_have_only_optimal_equilibria
+
+The tight scenes of \cref{thm:tight} therefore need unequal robots as well as aligned views.
+When each robot picks one target and every target is open to all, identical robots leave
+nothing to design, and a designed rule can only lose. Under equal shares two robots of strength
+$9$ crowd target~1 while target~2 is worth up to $\ln19/(2\ln10)$ of it, and earn $78\%$ of the
+optimum. The programs reach their worst cases through action sets that differ between robots;
+in range sensing, that means robots of unequal strength.
+% Q: test_equal_shares_overcrowd_identical_robots
+
+Unequal strength is also what defeats count-only feedback (\cref{prop:blocking}), and the rule
+is a lever that count-only feedback keeps. A count-only robot believes that target~$j$ is worth
+$w_j\ln(1+n\alpha_{ij})$ to $n$ observers, a count-based welfare at its own strength, so it can be
+paid by any rule for that welfare. Equal shares pay $w_j\ln(1+n_j\alpha_{ij})/n_j$. The optimal
+rule pays the programs' optimum for $N$ robots at strength $\alpha_{ij}$, solved on a grid of
+strengths and interpolated. Both pay less for more company, so the argument of
+\cref{prop:count} still gives a pure equilibrium and best-reply paths to it, and the message
+is still one count per target.
+
+\begin{proposition}[Equal shares]\label{prop:equal-shares}
+Under count-only feedback paid by equal shares, and under own-only feedback, every CCE $\sigma$
+satisfies $\E_{a\sim\sigma}[G(a)]\ge G(\astar)/N$, whatever the geometry, and the bound is
+tight.
+\end{proposition}
+
+\begin{proof}
+Let $r_i$ be robot $i$'s reward. Under equal shares, concavity gives
+$\sum_{i:a_i=j}r_i(a)=\frac{w_j}{n_j}\sum_{i:a_i=j}\ln(1+n_j\alpha_{ij})\le
+w_j\ln\big(1+\sum_{i:a_i=j}\alpha_{ij}\big)$, so $\sum_ir_i(a)\le\hat G(a)\le G(a)$ by
+\cref{prop:surrogate}. Robot~$i$ moving to $\astar_i$ joins at most $N-1$ others, and
+$\ln(1+m\alpha)/m$ decreases in $m$, so it expects at least $1/N$ of its value there alone,
+$v_i=w_{\astar_i}\ln(1+\alpha_{i\astar_i})$. Summing the CCE conditions over robots,
+\begin{align*}
+  \E[G(a)]&\ge\sum_i\E[r_i(a)]\ge\sum_i\E[r_i(\astar_i,a_{-i})]\\
+  &\ge\frac1N\sum_iv_i\ge\frac{G(\astar)}N,
+\end{align*}
+the last step because no robot adds more than its value alone. Under own-only feedback a robot
+expects its value alone, which is at most its target's value, so $\sum_ir_i(a)\le NG(a)$, while
+a move to $\astar_i$ pays $v_i$ in full; the same chain gives $1/N$. For own only, the herding
+scene of \cref{prop:own} approaches $1/N$ as $s$ grows. For equal shares, robot~S adds $A$ at
+target~1 and $B$ at target~2, with $\ln(1+B)$ just above $\ln(1+NA)/N$, and $N-1$ weak robots add
+$\varepsilon$ at target~1 and $\varepsilon^2$ at target~2. With S at target~2 and the weak
+robots at target~1, S expects $\ln(1+NA)/N<\ln(1+B)$ from joining them, and a weak robot expects
+$\ln(1+2\varepsilon^2)/2$ from moving, less than its $\ln(1+(N-1)\varepsilon)/(N-1)$ for small
+$\varepsilon$. The assignment earns at most $\ln(1+B)+(N-1)\varepsilon$ and the optimum at least
+$\ln(1+A)$, a share that tends to $1/N$ as $A\to\infty$ and $\varepsilon\to0$.
+\end{proof}
+% Q: test_equal_shares_and_own_only_earn_one_over_n, test_weak_robots_crowd_out_a_strong_one
+
+The weak robots crowd S out: S assumes they are as strong as itself. With $N=2$ the
+construction resembles the blocking scene of \cref{prop:blocking}, with target~2 made just
+attractive enough to S, and equal shares turn a loss of nearly everything into a loss of half. They lift the blocking
+equilibrium itself whenever $A>\tfrac32$, since then $\ln(1+2A)/2>\ln2$.
+% Q: test_designed_rules_lift_blocking_and_double_up
+
+On random scenes the rule is worth more than the missing strengths (\cref{fig:design}(c),
+\cref{tab:feedback-ensemble}). Paid by equal shares, count-only feedback averages $0.937$
+instead of $0.829$, and its worst equilibrium earns $54\%$ instead of $23\%$; it beats the
+marginal rule on $53\%$ of scenes and trails it on $4\%$. Strength sums, sent instead of counts,
+reach $0.922$. They keep the stronger guarantee, a constant against $1/N$, and a potential for
+learning, but on average the better rule beats the better number. The optimal rule, designed
+for the worst case of identical robots, does no better on random scenes: $0.934$, within
+$0.003$ of equal shares. On the two-robot example equal shares behave like own-only feedback:
+they double up the aligned robots, at $85\%$, and are optimal when the views are perpendicular.
+% Script: experiments/f8_design.py
+
+Pair curvature does not carry over to general geometry. Define $c_2$ as $c$ with each
+observation added beside one other robot observing the same target, instead of all of them. Three robots can overlap
+little in pairs yet crowd a target together: a scene with three robots, two targets and
+$c_2=0.15$ has an equilibrium at $77\%$ of the optimum, below $1/(1+c_2)=0.87$, though above
+$1/(1+c)=0.55$.
+% Q: test_pair_curvature_does_not_bound_equilibria
