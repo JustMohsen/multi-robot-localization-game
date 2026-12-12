@@ -72,6 +72,22 @@ $\ln10=2.30$ alone at target~2; when they are perpendicular it adds $4.61$ at ta
 \end{example}
 % P: test_two_robot_table, test_two_robot_table_rounded, test_second_robot_marginals
 
+\Cref{fig:scene} places the example in the plane. A robot across target~1 from the other is
+aligned with it by \cref{cor:geometry}(i), so the two split; a robot at a right angle joins.
+% Script: experiments/f1_scene_maps.py asserts both optima and their scores
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f1_scene_maps.pdf}
+\caption{The two-robot example in the plane, at its optimum. Priors are $1$\,m isotropic and
+range noise is $1/3$\,m at $10$\,m, so each view drawn, $10$\,m long, adds $s=9$. Dashed: prior
+$95\%$ ellipses; filled: posteriors. (a)~R2 views target~1 from the far side, which counts as
+aligned, and the robots split. (b)~R2 views it at a right angle, both robots observe it, and
+target~2 keeps its prior. R1 sits $22$\,m from target~2, so the assignments that send it there
+score differently from \cref{tab:two-robot}; none is optimal.}
+\label{fig:scene}
+\end{figure}
+
 \begin{table}[t]
 \centering
 \caption{Team score of the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
