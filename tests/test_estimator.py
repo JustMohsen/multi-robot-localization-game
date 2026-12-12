@@ -16,8 +16,8 @@ from looktogether.estimator import (
     track,
     track_in_loop,
 )
-from looktogether.patrol import Path as PatrolPath
 from looktogether.patrol import (
+    Motion,
     Patrol,
     PatrolRobot,
     PatrolRun,
@@ -25,6 +25,7 @@ from looktogether.patrol import (
     herding_patrol,
     run_patrol,
 )
+from looktogether.patrol import Path as PatrolPath
 from looktogether.scene import RangeSensor, Robot, Scene, Target
 
 SENSOR = RangeSensor(sigma_ref=1.0 / 3.0, range_ref=10.0)
@@ -151,3 +152,23 @@ def test_the_estimator_in_the_loop_starts_where_the_plan_does(
     assert np.all(loop.assignment[:, 0] == run.assignment[0])
     assert loop.reference_share is not None
     assert np.allclose(loop.reference_share[:, 0], 1.0)
+
+
+def test_moving_targets_are_tracked_honestly() -> None:
+    """Targets drift at 0.36 m/s and random-walk with q = 0.05 m^2/s. The truth follows the
+    walk, the filter's NEES stays near 2, and what it realizes stays within 3% of what the
+    ranges as taken along the paths predict."""
+    patrol = herding_patrol().model_copy(
+        update={"motion": (Motion(velocity=(0.3, -0.2), diffusion=0.05),) * 3}
+    )
+    run = run_patrol(patrol, epoch_optimum, 4, np.random.default_rng(0))
+    tracking = track(patrol, run, 1500, np.random.default_rng(5))
+    drift = tracking.truth[-1].mean(axis=0) - patrol.target_positions
+    assert np.allclose(drift, patrol.velocity * patrol.state_time(3), atol=0.15)
+    step = tracking.truth[2] - tracking.truth[1] - patrol.velocity * patrol.epoch
+    assert np.allclose(step.var(axis=0), 0.05 * patrol.epoch, rtol=0.15)
+    ratio = tracking.team(tracking.realized)[1:] / tracking.team(tracking.along_path)[1:]
+    assert np.all(np.abs(ratio - 1) < 0.03)
+    assert np.all(np.abs(tracking.nees[1:] - 2) < 0.2)
+    loop = track_in_loop(patrol, 3, 800, np.random.default_rng(6))
+    assert np.all(np.abs(loop.nees[1:] - 2) < 0.3)

@@ -9,6 +9,9 @@ Over many trials the estimates' error covariance gives the realized information 
 ln det P0 - ln det E[e e^T], against the predicted ln det Lambda_pred - ln det Lambda_0. The
 normalized estimation error squared, e^T Lambda_hat e, has mean 2 when the estimator's own
 covariance is honest.
+
+On patrol the targets may move. Each trial's truth then follows the patrol's random walk from
+state to state, and the filter predicts along the nominal path before every epoch's update.
 """
 
 from __future__ import annotations
@@ -291,13 +294,15 @@ def epoch_ranges(
 
 @dataclass(frozen=True, eq=False)
 class Tracking:
-    """A patrol's information per target at each epoch boundary, predicted and realized.
+    """A patrol's information per target at t = 0 and each epoch's state, predicted and realized.
 
-    weight: (M,) and prior_info: (M, 2, 2). All gains are (K+1, M) log-det gains since t = 0. midpoint: as the epoch games predict them,
-    each robot's ranges pooled at the epoch midpoint. along_path: the ranges as actually taken,
-    still linearized at the prior means. realized: from the estimates' error covariance over the
-    trials. error_cov: (K+1, M, 2, 2) the errors' second moments, whose log-det gives the raw
-    realized gain. nees: (K+1, M) mean NEES. assignment: (T, K, N) what each trial committed.
+    weight: (M,) and prior_info: (M, 2, 2). All gains are (K+1, M) log-det gains over the prior.
+    midpoint: as the epoch games predict them, each robot's ranges pooled at the epoch midpoint.
+    along_path: the ranges as actually taken, still linearized on the nominal paths. realized:
+    from the estimates' error covariance over the trials. error_cov: (K+1, M, 2, 2) the errors'
+    second moments, whose log-det gives the raw realized gain. nees: (K+1, M) mean NEES.
+    assignment: (T, K, N) what each trial committed. truth, mean: (K+1, T, M, 2) and
+    information: (K+1, T, M, 2, 2), each trial's targets, estimates and estimated information.
     reference_share: (T, K), with the estimator in the loop and a reference plan, the reference
     assignment's value in each trial's epoch game over the committed one's; else None.
     """
@@ -310,6 +315,9 @@ class Tracking:
     error_cov: FloatArray
     nees: FloatArray
     assignment: IntArray
+    truth: FloatArray
+    mean: FloatArray
+    information: FloatArray
     reference_share: FloatArray | None = None
 
     def team(self, gains: FloatArray) -> FloatArray:
@@ -328,6 +336,16 @@ def _draw_targets(patrol: Patrol, n_trials: int, rng: np.random.Generator) -> Fl
     return np.asarray(patrol.target_positions + np.einsum("mij,tmj->tmi", root, z))
 
 
+def _walk(
+    patrol: Patrol, k: int, truth: FloatArray, rng: np.random.Generator
+) -> tuple[FloatArray, FloatArray]:
+    """Each trial's targets carried from the previous state to epoch k's, and the random-walk
+    step each took beyond the nominal path."""
+    dt = patrol.step(k)
+    step = np.sqrt(patrol.diffusion * dt)[:, None] * rng.standard_normal(truth.shape)
+    return np.asarray(truth + patrol.velocity * dt + step), np.asarray(step)
+
+
 def _error_stats(
     mean: FloatArray, information: FloatArray, truth: FloatArray
 ) -> tuple[FloatArray, FloatArray]:
@@ -338,36 +356,56 @@ def _error_stats(
     return np.asarray(cov), np.asarray(nees)
 
 
-def track(patrol: Patrol, run: PatrolRun, n_trials: int, rng: np.random.Generator) -> Tracking:
+def track(
+    patrol: Patrol,
+    run: PatrolRun,
+    n_trials: int,
+    rng: np.random.Generator,
+    targets: np.random.Generator | None = None,
+) -> Tracking:
     """Replay a patrol's committed assignments on simulated ranges and track every target.
 
+    The true targets and their random walk are drawn from `targets`, by default `rng`; pass
+    generators seeded alike to replay different runs on the same truth.
+
     Each epoch's ranges update each target by Gauss-Newton from the previous estimate (an
-    iterated EKF). The realized gain is measured against a linear twin, the Kalman filter on
-    ranges that are exactly linear at the prior means, drawn with the same targets and noise:
+    iterated EKF), after predicting it along the nominal path if targets move. The realized
+    gain is measured against a linear twin, the Kalman filter on ranges that are exactly linear
+    on the nominal paths, run on the same targets, random walk and noise:
     realized = along_path - (ln det E[e e^T] - ln det E[e_twin e_twin^T]).
     """
     L0 = patrol.prior_information
-    mu0 = patrol.target_positions
-    truth = _draw_targets(patrol, n_trials, rng)
-    mean = np.broadcast_to(mu0, truth.shape).copy()
+    walk = rng if targets is None else targets
+    truth = _draw_targets(patrol, n_trials, walk)
+    mean = np.broadcast_to(patrol.target_positions, truth.shape).copy()
     info = np.broadcast_to(L0, (n_trials, *L0.shape)).copy()
     along = L0.copy()
-    innovation = np.zeros_like(truth)  # sum over ranges of u eps / sigma, per trial and target
-    rows_along, rows_realized, rows_nees, rows_cov = [], [], [], []
+    twin = mean - truth  # the twin's error, per trial and target
+    history: dict[str, list[FloatArray]] = {
+        k: [] for k in ("along", "realized", "nees", "cov", "truth", "mean", "info")
+    }
 
     def record() -> None:
         cov, nees = _error_stats(mean, info, truth)
-        rows_cov.append(cov)
-        deviation = np.einsum("mij,tmj->tmi", L0, truth - mu0)
-        twin_error = np.linalg.solve(along[None], (innovation - deviation)[..., None])[..., 0]
-        twin_cov = np.einsum("tmi,tmj->mij", twin_error, twin_error) / n_trials
+        twin_cov = np.einsum("tmi,tmj->mij", twin, twin) / n_trials
         gain = logdet2(along) - logdet2(L0)
-        rows_along.append(gain)
-        rows_realized.append(gain - (logdet2(cov) - logdet2(twin_cov)))
-        rows_nees.append(nees)
+        history["cov"].append(cov)
+        history["along"].append(gain)
+        history["realized"].append(gain - (logdet2(cov) - logdet2(twin_cov)))
+        history["nees"].append(nees)
+        history["truth"].append(truth.copy())
+        history["mean"].append(mean.copy())
+        history["info"].append(info.copy())
 
     record()
     for k in range(run.n_epochs):
+        if patrol.moving:
+            truth, step = _walk(patrol, k, truth, walk)
+            mean = mean + patrol.velocity * patrol.step(k)
+            info = patrol.propagate(info, k)
+            along = patrol.propagate(along, k)
+            twin = twin - step
+        at = patrol.nominal_positions(patrol.state_time(k))
         for j, ranges in enumerate(epoch_ranges(patrol, k, run.assignment[k], run.dwell[k])):
             if ranges is None:
                 continue
@@ -376,10 +414,11 @@ def track(patrol: Patrol, run: PatrolRun, n_trials: int, rng: np.random.Generato
                 mean[:, j], info[:, j], ranges, simulate(truth[:, j], ranges, noise)
             )
             mean[:, j], info[:, j] = estimate.mean, estimate.information
-            u, d = ranges.offsets(mu0[j])
-            sigma = ranges.sigma(d)
-            along[j] += information_at(mu0[j], ranges)
-            innovation[:, j] += (noise / sigma) @ u
+            u, d = ranges.offsets(at[j])
+            before = along[j].copy()
+            along[j] += information_at(at[j], ranges)
+            innovation = (noise / ranges.sigma(d)) @ u
+            twin[:, j] = np.linalg.solve(along[j], (twin[:, j] @ before + innovation).T).T
         record()
     midpoint = logdet2(run.information) - logdet2(L0)
     assignment = np.broadcast_to(run.assignment, (n_trials, *run.assignment.shape))
@@ -387,11 +426,14 @@ def track(patrol: Patrol, run: PatrolRun, n_trials: int, rng: np.random.Generato
         weight=patrol.weight,
         prior_info=L0,
         midpoint=np.asarray(midpoint),
-        along_path=np.array(rows_along),
-        realized=np.array(rows_realized),
-        error_cov=np.array(rows_cov),
-        nees=np.array(rows_nees),
+        along_path=np.array(history["along"]),
+        realized=np.array(history["realized"]),
+        error_cov=np.array(history["cov"]),
+        nees=np.array(history["nees"]),
         assignment=np.asarray(assignment),
+        truth=np.array(history["truth"]),
+        mean=np.array(history["mean"]),
+        information=np.array(history["info"]),
     )
 
 
@@ -412,6 +454,7 @@ def track_in_loop(
     each trial's own predictions averaged over trials, and `realized` is ln det P0 - ln det
     E[e e^T] without a twin, since the trials no longer share their ranges. A `reference` plan
     (K, N), such as the open-loop run's assignments, is scored in every trial's epoch game.
+    Moving targets are predicted along the nominal path before each epoch, as in `track`.
     """
     L0 = patrol.prior_information
     truth = _draw_targets(patrol, n_trials, rng)
@@ -424,18 +467,30 @@ def track_in_loop(
     committed = np.zeros((n_trials, epochs, patrol.n_robots), dtype=np.int64)
     plan = None if reference is None else np.asarray(reference, dtype=np.int64)
     share = np.ones((n_trials, epochs))
-    rows_realized, rows_nees, rows_mid, rows_along, rows_cov = [], [], [], [], []
+    history: dict[str, list[FloatArray]] = {
+        k: [] for k in ("realized", "nees", "mid", "along", "cov", "truth", "mean", "info")
+    }
 
     def record() -> None:
         cov, nees = _error_stats(mean, info, truth)
-        rows_cov.append(cov)
-        rows_realized.append(-logdet2(L0) - logdet2(cov))
-        rows_nees.append(nees)
-        rows_mid.append(np.mean(logdet2(midpoint_info) - logdet2(L0), axis=0))
-        rows_along.append(np.mean(logdet2(along_info) - logdet2(L0), axis=0))
+        history["cov"].append(cov)
+        history["realized"].append(-logdet2(L0) - logdet2(cov))
+        history["nees"].append(nees)
+        history["mid"].append(np.mean(logdet2(midpoint_info) - logdet2(L0), axis=0))
+        history["along"].append(np.mean(logdet2(along_info) - logdet2(L0), axis=0))
+        history["truth"].append(truth.copy())
+        history["mean"].append(mean.copy())
+        history["info"].append(info.copy())
 
     record()
     for k in range(epochs):
+        if patrol.moving:
+            truth, _ = _walk(patrol, k, truth, rng)
+            mean = mean + patrol.velocity * patrol.step(k)
+            info = patrol.propagate(info, k)
+            midpoint_info = patrol.propagate(midpoint_info, k)
+            along_info = patrol.propagate(along_info, k)
+        at = patrol.nominal_positions(patrol.state_time(k))
         headings: dict[tuple[int, ...], FloatArray | None] = {}
         for t in range(n_trials):
             prev = previous[t]
@@ -465,17 +520,20 @@ def track_in_loop(
                     mean[rows, j], info[rows, j], ranges, simulate(truth[rows, j], ranges, noise)
                 )
                 mean[rows, j], info[rows, j] = estimate.mean, estimate.information
-                along_info[rows, j] += information_at(patrol.target_positions[j], ranges)
+                along_info[rows, j] += information_at(at[j], ranges)
         previous = committed[:, k].copy()
         record()
     return Tracking(
         weight=patrol.weight,
         prior_info=L0,
-        midpoint=np.array(rows_mid),
-        along_path=np.array(rows_along),
-        realized=np.array(rows_realized),
-        error_cov=np.array(rows_cov),
-        nees=np.array(rows_nees),
+        midpoint=np.array(history["mid"]),
+        along_path=np.array(history["along"]),
+        realized=np.array(history["realized"]),
+        error_cov=np.array(history["cov"]),
+        nees=np.array(history["nees"]),
         assignment=committed,
+        truth=np.array(history["truth"]),
+        mean=np.array(history["mean"]),
+        information=np.array(history["info"]),
         reference_share=None if plan is None else share,
     )

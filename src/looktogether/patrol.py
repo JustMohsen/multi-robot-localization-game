@@ -6,12 +6,17 @@ Each epoch of length T is the static game of `scene`, rebuilt from the current s
 - dwell: a robot whose sensor must pan through angle phi to reach a target loses phi / slew_rate
   seconds, so it observes for a fraction f = 1 - phi / (slew_rate T) of the epoch;
 - strength: s_ij = rate T f_ij / sigma(d_ij)^2, every measurement of the dwell pooled;
-- prior: the posterior information left by every earlier epoch.
+- prior: the posterior information left by every earlier epoch, carried to this epoch.
 
 The robots negotiate on those predicted rewards, commit to an assignment, and the committed
 observations are added to the posterior. A sensor tracks its target through the dwell, so it
-starts the next epoch pointed at it, and staying costs no slew. Targets are static and only
-information is simulated, so the linearization point stays at each prior mean.
+starts the next epoch pointed at it, and staying costs no slew.
+
+Targets may move: each follows a known nominal velocity plus a random walk of diffusion q. The
+state of epoch k is a target's position at the epoch midpoint, where the geometry is taken, and
+the prior describes t = 0. Between states the mean moves along the nominal path and the
+covariance grows by q dt I: by q T / 2 into the first epoch and by q T across each later one.
+Only information is simulated, so the linearization point stays on the nominal path.
 
 Every epoch is therefore a static potential game, and each per-epoch bound applies to it.
 """
@@ -108,8 +113,17 @@ class PatrolRobot(BaseModel):
     slew_rate: float | None = Field(default=None, gt=0, description="rad/s; None pans instantly.")
 
 
+class Motion(BaseModel):
+    """A target's known nominal velocity and the random walk around it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    velocity: Vec2 = (0.0, 0.0)
+    diffusion: float = Field(default=0.0, ge=0, description="q: covariance grows by q t I, m^2/s.")
+
+
 class Patrol(BaseModel):
-    """A patrol scenario: robots on paths, static targets, and the epoch clock."""
+    """A patrol scenario: robots on paths, targets, and the epoch clock."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -117,12 +131,21 @@ class Patrol(BaseModel):
     targets: tuple[Target, ...] = Field(min_length=1)
     epoch: float = Field(gt=0, description="Decision epoch T, s.")
     rate: float = Field(default=1.0, gt=0, description="Range measurements per second.")
+    motion: tuple[Motion, ...] | None = Field(
+        default=None, description="One per target; None keeps every target static."
+    )
 
     @model_validator(mode="after")
     def _dwell_stays_positive(self) -> Patrol:
         for i, robot in enumerate(self.robots):
             if robot.slew_rate is not None and np.pi / robot.slew_rate >= self.epoch:
                 raise ValueError(f"robot {i} cannot pan half a turn within one epoch")
+        return self
+
+    @model_validator(mode="after")
+    def _one_motion_per_target(self) -> Patrol:
+        if self.motion is not None and len(self.motion) != len(self.targets):
+            raise ValueError(f"{len(self.motion)} motions for {len(self.targets)} targets")
         return self
 
     @property
@@ -135,7 +158,47 @@ class Patrol(BaseModel):
 
     @property
     def target_positions(self) -> FloatArray:
+        """(M, 2) prior means at t = 0."""
         return np.array([t.position for t in self.targets], dtype=float)
+
+    @property
+    def velocity(self) -> FloatArray:
+        """(M, 2) nominal velocities, m/s."""
+        if self.motion is None:
+            return np.zeros((self.n_targets, 2))
+        return np.array([m.velocity for m in self.motion], dtype=float)
+
+    @property
+    def diffusion(self) -> FloatArray:
+        """(M,) random-walk diffusion q, m^2/s."""
+        if self.motion is None:
+            return np.zeros(self.n_targets)
+        return np.array([m.diffusion for m in self.motion], dtype=float)
+
+    @property
+    def moving(self) -> bool:
+        return bool(self.velocity.any() or self.diffusion.any())
+
+    def nominal_positions(self, t: float) -> FloatArray:
+        """(M, 2) where each target's nominal path is at time t."""
+        return np.asarray(self.target_positions + self.velocity * t)
+
+    def state_time(self, k: int) -> float:
+        """The time epoch k's state refers to: the epoch midpoint."""
+        return (k + 0.5) * self.epoch
+
+    def step(self, k: int) -> float:
+        """Time from the previous state to epoch k's: from t = 0 for the first epoch."""
+        return self.state_time(0) if k == 0 else self.epoch
+
+    def propagate(self, information: npt.ArrayLike, k: int) -> FloatArray:
+        """(..., M, 2, 2) information carried from the previous state to epoch k's: the
+        covariance grows by q dt I. Unchanged where targets do not diffuse."""
+        info = np.asarray(information, dtype=float)
+        if not self.diffusion.any():
+            return info
+        growth = (self.diffusion * self.step(k))[:, None, None] * np.eye(2)
+        return np.asarray(np.linalg.inv(np.linalg.inv(info) + growth))
 
     @property
     def prior_information(self) -> FloatArray:
@@ -151,8 +214,8 @@ class Patrol(BaseModel):
         return np.stack([r.path.position(t) for r in self.robots], axis=-2)
 
     def bearings(self, t: float) -> FloatArray:
-        """(N, M) bearing from each robot to each target at time t, rad."""
-        offset = self.target_positions[None] - self.positions(t)[:, None]
+        """(N, M) bearing from each robot to each target's nominal position at time t, rad."""
+        offset = self.nominal_positions(t)[None] - self.positions(t)[:, None]
         return np.arctan2(offset[..., 1], offset[..., 0])
 
     def dwell(self, k: int, heading: npt.ArrayLike | None) -> FloatArray:
@@ -172,13 +235,14 @@ class Patrol(BaseModel):
         heading: npt.ArrayLike | None,
         targets: npt.ArrayLike | None = None,
     ) -> SensingGame:
-        """The static game of epoch k, from the posterior `information` (M, 2, 2), linearized at
-        `targets` (M, 2), by default the prior means."""
-        at = self.target_positions if targets is None else np.asarray(targets, dtype=float)
-        offset = at[None] - self.positions((k + 0.5) * self.epoch)[:, None]
+        """The static game of epoch k, from the prior `information` (M, 2, 2) of epoch k's state,
+        linearized at `targets` (M, 2), by default the nominal positions."""
+        t = self.state_time(k)
+        at = self.nominal_positions(t) if targets is None else np.asarray(targets, dtype=float)
+        offset = at[None] - self.positions(t)[:, None]
         distance = np.linalg.norm(offset, axis=-1)
         if np.any(distance == 0.0):
-            raise ValueError("a robot's path crosses the prior mean of a target")
+            raise ValueError("a robot's path crosses a target's linearization point")
         per_measurement = np.array(
             [
                 [r.sensor.strength(float(d)) for d in row]
@@ -243,8 +307,10 @@ class PatrolRun:
     """Everything a patrol produced, epoch by epoch, for figures and animation.
 
     negotiation: (K,) per-epoch histories, each (R+1, N); assignment, dwell: (K, N);
-    information: (K+1, M, 2, 2), the posterior at each epoch boundary; gain, optimum: (K,), the
-    committed assignment's and the best assignment's value in each epoch game.
+    information: (K+1, M, 2, 2), the prior at t = 0 and then each epoch's posterior; prior:
+    (K, M, 2, 2), each epoch game's prior, the last posterior carried to the epoch (the same
+    for static targets); gain, optimum: (K,), the committed assignment's and the best
+    assignment's value in each epoch game.
     """
 
     epoch: float
@@ -253,6 +319,7 @@ class PatrolRun:
     assignment: IntArray
     dwell: FloatArray
     information: FloatArray
+    prior: FloatArray
     gain: FloatArray
     optimum: FloatArray
 
@@ -267,9 +334,17 @@ class PatrolRun:
 
     @property
     def team_information(self) -> FloatArray:
-        """(K+1,) total weighted log-det gain since t = 0, nats."""
+        """(K+1,) weighted log-det of each posterior over the prior's, nats. With moving targets
+        it is the information about the current positions, which process noise erodes."""
         L = logdet2(self.information)
         return np.asarray(((L - L[0]) * self.weight).sum(axis=-1))
+
+    @property
+    def trajectory_information(self) -> FloatArray:
+        """(K+1,) weighted information about the targets' trajectories, nats: the sum of the
+        epoch gains, since epoch k's gain about its state is its increment in trajectory
+        information. Equal to `team_information` for static targets."""
+        return np.concatenate([[0.0], np.cumsum(self.gain)])
 
     @property
     def covariance(self) -> FloatArray:
@@ -295,18 +370,20 @@ def run_patrol(
     info = patrol.prior_information
     previous = None if start is None else np.asarray(start, dtype=np.int64)
     heading: FloatArray | None = None
-    histories, assignments, dwells, infos = [], [], [], [info]
+    histories, assignments, dwells, infos, priors = [], [], [], [info], []
     gains, optima = [], []
     for k in range(epochs):
-        game = patrol.epoch_game(k, info, heading)
+        prior = patrol.propagate(info, k)
+        game = patrol.epoch_game(k, prior, heading)
         history, assignment = decide(game, previous, rng)
         mask = one_hot(assignment, patrol.n_targets)
-        info = info + np.einsum("ij,ijkl->jkl", mask, game.information)
+        info = prior + np.einsum("ij,ijkl->jkl", mask, game.information)
         profiles = all_profiles(game.n_robots, game.n_targets)
         histories.append(history)
         assignments.append(assignment)
         dwells.append(patrol.dwell(k, heading)[np.arange(patrol.n_robots), assignment])
         infos.append(info)
+        priors.append(prior)
         gains.append(float(team_gain(game, assignment)))
         optima.append(float(team_gain(game, profiles).max()))
         heading = patrol.heading_after(k, assignment)
@@ -318,24 +395,28 @@ def run_patrol(
         assignment=np.array(assignments),
         dwell=np.array(dwells),
         information=np.array(infos),
+        prior=np.array(priors),
         gain=np.array(gains),
         optimum=np.array(optima),
     )
 
 
 def plan_information(patrol: Patrol, plan: npt.ArrayLike) -> float:
-    """Total weighted log-det gain of a fixed (K, N) plan, slew included: what a clairvoyant
-    planner choosing every epoch's assignment in advance would score."""
+    """Weighted trajectory information of a fixed (K, N) plan, slew included: what a
+    clairvoyant planner choosing every epoch's assignment in advance would score. For static
+    targets it is the total log-det gain."""
     a = np.asarray(plan, dtype=np.int64)
     info = patrol.prior_information
     heading: FloatArray | None = None
+    gain = np.zeros(patrol.n_targets)
     for k, assignment in enumerate(a):
-        game = patrol.epoch_game(k, info, heading)
-        info = info + np.einsum(
+        prior = patrol.propagate(info, k)
+        game = patrol.epoch_game(k, prior, heading)
+        info = prior + np.einsum(
             "ij,ijkl->jkl", one_hot(assignment, patrol.n_targets), game.information
         )
+        gain += logdet2(info) - logdet2(prior)
         heading = patrol.heading_after(k, assignment)
-    gain = logdet2(info) - logdet2(patrol.prior_information)
     return float((gain * patrol.weight).sum())
 
 
@@ -345,6 +426,7 @@ def herding_patrol(
     slew_rate: float = 1.0,
     epoch: float = 6.0,
     speed: float = 1.5,
+    diffusion: float = 0.0,
 ) -> Patrol:
     """The showcase: a herd that sees the heavy target H along one line, and a sweeper whose
     view of H turns across it.
@@ -355,7 +437,7 @@ def herding_patrol(
     arc 22 m east of H, where its view is aligned with the herd's modulo pi. Robot 3, the
     sweeper, starts among the herd 26 m out and sweeps 95 degrees to due north of H and back,
     so its view of H turns from along the herd's line to across it. Every prior is a 1 m
-    isotropic Gaussian.
+    isotropic Gaussian. With `diffusion` q > 0 every target random-walks about its start.
     """
     sensor = RangeSensor(sigma_ref=sigma_at_10m, range_ref=10.0)
     arcs = ((160, 180, 16), (180, 200, 16), (170, 190, 18), (185, 90, 26), (350, 370, 22))
@@ -373,7 +455,8 @@ def herding_patrol(
         Target(position=(-30.0, 18.0), prior_cov=prior),
         Target(position=(-30.0, -18.0), prior_cov=prior),
     )
-    return Patrol(robots=robots, targets=targets, epoch=epoch)
+    motion = (Motion(diffusion=diffusion),) * len(targets) if diffusion > 0 else None
+    return Patrol(robots=robots, targets=targets, epoch=epoch, motion=motion)
 
 
 def own_best(game: SensingGame) -> IntArray:

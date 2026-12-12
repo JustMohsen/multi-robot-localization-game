@@ -178,7 +178,8 @@ def patrol_frames(
 class PatrolMap:
     """The scene every team shares: paths, targets with their prior ellipses, and the robots.
 
-    `names` labels the targets; `tags` labels robots by index, and the tags follow them.
+    `names` labels the targets; `tags` labels robots by index, and the tags follow them. Without
+    `prior` the prior ellipses are left out; `place_targets` moves the targets and their names.
     """
 
     def __init__(
@@ -189,20 +190,22 @@ class PatrolMap:
         magnify: float = 1.0,
         fontsize: float = 10,
         tags: dict[int, str] | None = None,
+        prior: bool = True,
     ) -> None:
         self.ax, self.patrol, self.magnify, self.fontsize = ax, patrol, magnify, fontsize
         self.targets = patrol.target_positions
-        prior = np.linalg.inv(patrol.prior_information)
         for robot in patrol.robots:
             vertices = np.asarray(robot.path.waypoints, dtype=float)
             if robot.path.closed:
                 vertices = np.vstack([vertices, vertices[:1]])
             ax.plot(*vertices.T, color=style.AXIS, linewidth=1.0, zorder=1)
-        for j, center in enumerate(self.targets):
-            ellipse_patch(ax, prior[j], center, magnify, fill=False, zorder=2, **PRIOR_EDGE)
-        ax.plot(*self.targets.T, zorder=6, **TARGET_MARKER)
+        if prior:
+            cov = np.linalg.inv(patrol.prior_information)
+            for j, center in enumerate(self.targets):
+                ellipse_patch(ax, cov[j], center, magnify, fill=False, zorder=2, **PRIOR_EDGE)
+        self.marker = ax.plot(*self.targets.T, zorder=6, **TARGET_MARKER)[0]
         self.robots = ax.plot([], [], zorder=7, **ROBOT_MARKER)[0]
-        for (x, y), name in zip(self.targets, names, strict=True):
+        self.names = [
             ax.annotate(
                 name,
                 (x, y),
@@ -212,6 +215,8 @@ class PatrolMap:
                 color=style.INK,
                 zorder=8,
             )
+            for (x, y), name in zip(self.targets, names, strict=True)
+        ]
         self.tags = {
             i: ax.annotate(
                 text,
@@ -225,6 +230,13 @@ class PatrolMap:
             )
             for i, text in (tags or {}).items()
         }
+
+    def place_targets(self, positions: npt.ArrayLike) -> None:
+        """Draw the targets, and their names, at `positions` (M, 2)."""
+        self.targets = np.asarray(positions, dtype=float)
+        self.marker.set_data(self.targets[:, 0], self.targets[:, 1])
+        for name, (x, y) in zip(self.names, self.targets, strict=True):
+            name.xy = (float(x), float(y))
 
     def update(self, time: float) -> FloatArray:
         """Move the robots to `time`; returns their (N, 2) positions."""
@@ -286,6 +298,10 @@ class TeamLayer:
             for x, y in targets
         ]
 
+    def belief(self, frame: Frame) -> tuple[FloatArray, FloatArray]:
+        """(M, 2) where the team draws each target and (M, 2, 2) its covariance at `frame`."""
+        return self.scene.targets, np.asarray(np.linalg.inv(information_at(self.run, frame.time)))
+
     def update(self, frame: Frame, position: FloatArray) -> None:
         """Draw the team at `frame`, with the robots at `position` (N, 2)."""
         dash: LineStyleType
@@ -293,17 +309,18 @@ class TeamLayer:
             assignment, dash = self.run.assignment[frame.epoch], "-"
         else:
             assignment, dash = self.run.negotiation[frame.epoch][frame.round], (0, (3, 2))
+        centers, covariance = self.belief(frame)
         for line, start, target in zip(self.sight, position, assignment, strict=True):
-            end = self.scene.targets[target]
+            end = centers[target]
             along = (end - start) / np.linalg.norm(end - start)
             shift = self.offset * np.array([-along[1], along[0]])
             line.set_data(
                 [start[0] + shift[0], end[0] + shift[0]], [start[1] + shift[1], end[1] + shift[1]]
             )
             line.set_linestyle(dash)
-        covariance = np.linalg.inv(information_at(self.run, frame.time))
-        for patch, cov, center in zip(self.ellipses, covariance, self.scene.targets, strict=True):
+        for patch, cov, center in zip(self.ellipses, covariance, centers, strict=True):
             patch.set_xy(ellipse_points(cov, center, self.scene.magnify))
         count = np.bincount(assignment, minlength=self.scene.patrol.n_targets)
-        for text, n in zip(self.counts, count, strict=True):
+        for text, n, (x, y) in zip(self.counts, count, self.scene.targets, strict=True):
             text.set_text(f"{self.name}: {n} robot{'s' if n != 1 else ''}")
+            text.xy = (float(x), float(y))
