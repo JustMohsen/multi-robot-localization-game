@@ -53,9 +53,10 @@ along the directions it adds. With static targets the posterior eventually close
 direction. With moving targets process noise reopens them, so we expect the gap between feedback
 models to persist rather than fade.
 
-\emph{Predicted, not realized, information.} Every gain in the paper is predicted by
-linearizing at the prior mean, which holds while the prior is small against the range. We have
-not compared the predicted ellipses with those of an estimator on simulated ranges.
+\emph{Wide priors.} The predicted rewards hold while each prior sags less than about half the
+range noise across it (\cref{sec:estimation}), which covers every scene here. Beyond that they
+overstate what the ranges deliver, and a team meeting targets with wide priors would need rewards
+computed from non-Gaussian beliefs.
 
 \section{Conclusion}\label{sec:conclusion}
 
