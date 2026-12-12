@@ -16,7 +16,7 @@ Seven phases against the locked scope in [SCOPE.md](SCOPE.md), inside the four-d
 | F4 | How bad the swapped equilibrium is vs the misalignment it survives | 3 |
 | F5 | Learning curves: 2 learners × 2 feedback models, swapped and random scenes | 4 |
 | F6 | Feedback comparison table and own-observation collapse vs $N$ | 3 |
-| F7 | Patrol: team information over time and final ellipse areas, by feedback model | 5 |
+| F7 | Patrol: team information over time, per-epoch share against $1/(1+c_k)$, herding, by feedback model | 5 |
 | V1 | Two-panel patrol video, exact vs own-observation feedback (locked) | 6 |
 | V2 | Static swapped-equilibrium clip, both learners side by side | 6 |
 
@@ -119,8 +119,8 @@ Robots drive fixed paths and replay the game at every decision epoch.
 
 - `patrol.py`:
   - paths: loops and patrol lines;
-  - a decision epoch every $T$ seconds: negotiate on predicted rewards (a few dozen learner rounds, warm-started from the last assignment), then commit and observe;
-    F5 sets the budget: from a random start, log-linear learning is within one point of its final share by round 250, so warm starts must carry most of the work;
+  - a decision epoch every $T$ seconds: negotiate on predicted rewards (150 learner rounds, warm-started from the last assignment), then commit and observe;
+    F5 sets the budget: from a random start, log-linear learning is within one point of its final share by round 250; with warm starts, 40 rounds commit 92% of each epoch's optimum and 150 rounds 98.5%;
   - slew time cuts dwell, and information scales with the dwell fraction;
   - noise grows with range;
   - the posterior carries across epochs.
@@ -128,7 +128,8 @@ Robots drive fixed paths and replay the game at every decision epoch.
   - zero-length paths with zero slew reproduce the static game;
   - target information never decreases.
 - Showcase scenario, designed so herding is visible: one high-value target that several robots see from similar angles.
-- F7: team information over time and final ellipse areas, all three feedback models.
+- F7: team information over time, each epoch's share against its curvature bound, and herding, all three feedback models; final ellipse areas in the text.
+- Whole-run guarantee without slew: per-epoch equilibria compose to $1/(2+c)$ of the clairvoyant plan (locally greedy, Fisher, Nemhauser and Wolsey 1978).
 - Paper: patrol section.
 - **Exit:** F7 in `paper/figures/`; patrol tests pass.
 

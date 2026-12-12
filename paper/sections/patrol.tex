@@ -1,4 +1,104 @@
 \section{Patrol}\label{sec:patrol}
 
-% Phase 5: robots on fixed paths, decision epochs, slew time scaling dwell, posterior carried
-% forward; F7 and the patrol video.
+On patrol the robots replay the game as they move. Each robot drives its own fixed path at
+constant speed, and every $T$ seconds the team negotiates, commits and observes. Epoch $k$ plays
+the static game of \cref{sec:model}, rebuilt from the current state. Lines of sight and ranges
+are taken at the epoch midpoint. A sensor that pans through angle $\phi$ at rate $\kappa$ loses
+$\phi/\kappa$ seconds, so it observes for a fraction $f=1-\phi/(\kappa T)$ of the epoch. A sensor
+tracks its target, so it starts the next epoch pointed at it, and staying costs no slew. At $r$
+measurements per second the strength is $s_{ij}=rTf_{ij}/\sigma_{ij}^2$, and the prior is the
+posterior left by every earlier epoch. Each epoch is therefore a potential game, and every
+guarantee of \cref{sec:analysis} holds within it.
+% Q: test_zero_length_paths_without_slew_reproduce_the_static_game,
+%    test_staying_costs_no_slew_and_turning_costs_its_angle, test_information_never_decreases
+
+The robots negotiate with log-linear learning, using the parameters of \cref{fig:learning}, for
+$150$ rounds per epoch. Each epoch's negotiation starts from the last assignment, and the team
+commits to the assignment it played most in the last $50$ rounds. From a random start
+log-linear learning needs about $250$ rounds (\cref{sec:learning}); warm starts make $150$
+enough to commit $98.5\%$ of each epoch's optimum under exact feedback.
+% Script: experiments/f7_patrol.py
+
+\subsection{What holds over the whole run}
+
+Each epoch's game rewards the information it adds to what is already known, so a sequence of
+good epochs adds up to a good run.
+
+\begin{proposition}[Composition]\label{prop:composition}
+Let sensors pan instantly. If in every epoch the team commits an assignment that earns at least
+$\beta$ times the optimum of that epoch's game, then after any number of epochs the team
+information is at least $\beta/(1+\beta)$ times that of the best plan fixed in advance for all
+epochs. Committing each epoch's optimum earns at least $\tfrac12$ of that plan, and committing a
+pure equilibrium in each epoch earns at least $1/(2+c)$, with $c$ the largest total curvature
+among the epoch games.
+\end{proposition}
+
+\begin{proof}
+Without slew, the observation of target $j$ by robot $i$ in epoch $k$ carries fixed
+information, and the run's total gain $G$ is monotone and submodular in the set of observations
+(\cref{lem:submodular}). Let $S_k$ be the observations committed in epoch $k$,
+$S_{<k}=\bigcup_{l<k}S_l$ and $S=\bigcup_kS_k$, and let $O=\bigcup_kO_k$ be the best plan. Epoch
+$k$'s game scores a set $X$ by $G(X\mid S_{<k})$, and $O_k$ is feasible in it, so
+\begin{align*}
+  G(O)&\le G(S)+\sum_kG(O_k\mid S)\le G(S)+\sum_kG(O_k\mid S_{<k})\\
+  &\le G(S)+\beta^{-1}\sum_kG(S_k\mid S_{<k})=(1+\beta^{-1})\,G(S),
+\end{align*}
+by monotonicity and submodularity, then submodularity again since $S_{<k}\subseteq S$. For
+equilibria, \cref{thm:curvature} gives $\beta=1/(1+c)$ in every epoch.
+\end{proof}
+% Q: test_per_epoch_play_composes_over_the_run
+
+This is the argument for the locally greedy algorithm over a partition
+matroid~\cite{fisher1978}, with each epoch a block. In particular, any sequence of per-epoch
+equilibria earns at least a third of the best plan. Slew falls outside the proposition: it
+makes an observation's information depend on the target the robot watched the epoch before, so
+the run's gain is no longer a function of the set of observations alone.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
+\caption{The herding patrol under each feedback model, $25$ epochs of $6\,$s, mean of $20$ runs.
+(a)~Team information relative to the myopic reference, which commits each epoch game's
+optimum; bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own
+game's optimum, against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots
+observing the heavy target. Every run starts from each robot's own best target, which puts all
+five on the heavy target.}
+\label{fig:patrol}
+\end{figure*}
+
+\subsection{A patrol that invites herding}
+
+Four robots patrol parallel north--south lines, $4\,$m apart and $20\,$m long, west of a heavy
+target with weight $3$ about $40\,$m away, so they all see it within $17^\circ$ of east--west. A
+fifth robot patrols a line $22\,$m north of the heavy target and sees it within $25^\circ$ of
+north--south. Two unit-weight targets sit $28\,$m north and south of the western group. Priors
+are isotropic with $1\,$m standard deviation, range noise is $0.3\,$m at $10\,$m and grows
+linearly with range, sensors take one measurement per second, $T=6\,$s, and sensors pan at
+$1\,$rad/s, so a half-turn costs $52\%$ of an epoch. Every run starts from the naive
+assignment, each robot at its own best target, which is the own-only equilibrium and puts all
+five robots on the heavy target.
+
+The curvature of each epoch's game falls as the run goes on, from $0.88$ in the first epoch to
+$0.34$ by the sixth and $0.14$ by the last. Every epoch adds a similar amount of information
+while the posterior keeps growing, so later epochs are weak against what the team already
+knows, and weak observations are nearly additive (\cref{sec:analysis}). The per-epoch bound in
+\cref{fig:patrol}(b) rises from $0.53$ to $0.88$ accordingly.
+
+The feedback models therefore differ mostly at the start. In the first epoch the team commits
+$97\%$ of the epoch optimum under exact feedback, $90\%$ under count-only and $82\%$ under
+own-only. Over all $25$ epochs the means are $98.5\%$, $97.2\%$ and $97.3\%$. After $25$ epochs
+all three are within $1\%$ of the myopic reference in team information, and each target's final
+ellipse area is within $7\%$ of it.
+
+\Cref{fig:patrol}(c) shows herding and its correction. Under own-only feedback all five robots
+stay on the heavy target in the first epoch, since each values its view as if alone. That
+collapses the heavy target's posterior along the herd's shared line of sight, and in the second
+epoch the herd abandons it: one robot on average stays, where the myopic optimum keeps three.
+Own-only feedback learns about overlap only through the posterior, one epoch late. Slewing costs
+every model $9$ to $10\%$ of its observing time.
+
+With static targets, then, the posterior corrects a poor feedback model as the run goes on.
+The feedback model matters wherever each epoch's information is large against the posterior: at
+the start of a run, and in settings this paper leaves out, such as moving targets, whose process
+noise keeps the posterior from collapsing.
+% Script: experiments/f7_patrol.py
