@@ -66,39 +66,61 @@ five on the heavy target.}
 \label{fig:patrol}
 \end{figure*}
 
-\subsection{A patrol that invites herding}
+\subsection{A patrol whose views turn}
 
-Four robots patrol parallel north--south lines, $4\,$m apart and $20\,$m long, west of a heavy
-target with weight $3$ about $40\,$m away, so they all see it within $17^\circ$ of east--west. A
-fifth robot patrols a line $22\,$m north of the heavy target and sees it within $25^\circ$ of
-north--south. Two unit-weight targets sit $28\,$m north and south of the western group. Priors
-are isotropic with $1\,$m standard deviation, range noise is $0.3\,$m at $10\,$m and grows
-linearly with range, sensors take one measurement per second, $T=6\,$s, and sensors pan at
-$1\,$rad/s, so a half-turn costs $52\%$ of an epoch. Every run starts from the naive
-assignment, each robot at its own best target, which is the own-only equilibrium and puts all
-five robots on the heavy target.
+Every robot drives back and forth along an arc centred on a heavy target of weight $3$, so its
+range to that target never changes, but its view of it can turn. Three robots, the herd, patrol
+short arcs $16$ to $18\,$m west of the heavy target, within $20^\circ$ of due west. A fourth
+patrols a short arc $22\,$m east of it, so its view is aligned with the herd's modulo $\pi$
+(\cref{cor:geometry}). The fifth, the sweeper, starts among the herd $26\,$m out and sweeps
+$95^\circ$ to due north of the heavy target and back, so its view turns from along the herd's
+line to across it. Two unit-weight targets sit $35\,$m from the heavy target, at
+$(-30,\pm18)\,$m relative to it. Robots drive at $1.5\,$m/s. Priors are isotropic with $1\,$m standard deviation,
+range noise is $0.3\,$m at $10\,$m and grows linearly with range, sensors take one measurement
+per second, $T=6\,$s, and sensors pan at $1\,$rad/s, so a half-turn costs $52\%$ of an epoch.
+Every run starts from the naive assignment, each robot at its own best target, which is the
+own-only equilibrium and puts all five robots on the heavy target.
+% Q: test_sweeper_view_turns_across_the_herd, test_herding_patrol_starts_herded
 
-The curvature of each epoch's game falls as the run goes on, from $0.88$ in the first epoch to
-$0.34$ by the sixth and $0.14$ by the last. Every epoch adds a similar amount of information
-while the posterior keeps growing, so later epochs are weak against what the team already
-knows, and weak observations are nearly additive (\cref{sec:analysis}). The per-epoch bound in
-\cref{fig:patrol}(b) rises from $0.53$ to $0.88$ accordingly.
+The curvature of each epoch's game tracks how aligned the views are. It is $0.94$ in the first
+epoch, where every view of the heavy target lies within $20^\circ$ of east--west, and stays above
+$0.8$ while the sweeper is near the herd. It drops to $0.42$ in the fourth epoch, once the
+sweeper has swung north, rises back to $0.42$ in the ninth as it returns, and ends at $0.08$:
+late epochs are weak against what the team already knows, and weak observations are nearly
+additive (\cref{sec:analysis}). The per-epoch bound in \cref{fig:patrol}(b) moves between $0.52$
+and $0.93$ accordingly.
 
-The feedback models therefore differ mostly at the start. In the first epoch the team commits
-$97\%$ of the epoch optimum under exact feedback, $90\%$ under count-only and $82\%$ under
-own-only. Over all $25$ epochs the means are $98.5\%$, $97.2\%$ and $97.3\%$. After $25$ epochs
-all three are within $1\%$ of the myopic reference in team information, and each target's final
-ellipse area is within $7\%$ of it.
+In the first epoch the team commits $94\%$ of the epoch optimum under exact feedback, $84\%$
+under count-only and $78\%$ under own-only; over all $25$ epochs the means are $98.5\%$, $96.0\%$
+and $96.4\%$. Exact feedback comes within $1\%$ of the myopic reference in team information
+after $8$ epochs. Count-only and own-only end $1.0\%$ short of it after $25$, and every final
+ellipse area is within $12\%$ of the reference's.
 
-\Cref{fig:patrol}(c) shows herding and its correction. Under own-only feedback all five robots
-stay on the heavy target in the first epoch, since each values its view as if alone. That
-collapses the heavy target's posterior along the herd's shared line of sight, and in the second
-epoch the herd abandons it: one robot on average stays, where the myopic optimum keeps three.
-Own-only feedback learns about overlap only through the posterior, one epoch late. Slewing costs
-every model $9$ to $10\%$ of its observing time.
+The sweeper shows a target becoming worth watching. The myopic reference keeps it on a light
+target for the first three epochs: its view of the heavy target is aligned with the herd's, and
+with the other robots as committed it would add $0.85\,$nats there in the third epoch, against
+$1.94$ at the light target. By the fourth epoch its view has turned to $26^\circ$ from the heavy
+target's long axis, the north--south direction the herd cannot see, and it has moved away from
+the light target it watched. It would now add $1.33\,$nats at the heavy target and $0.33$ at a
+light one, and the reference moves it to the heavy target. Its range to the heavy target never
+changes, so that rise is the angle alone; it peaks at $1.37$ with the view $8^\circ$ from the
+long axis. Sweeping back, the view realigns with the herd's, the sweeper's value at the heavy
+target falls to $0.05\,$nats by the ninth epoch, and it returns to the light targets. Exact
+feedback follows the reference: it puts the sweeper on the heavy target in $80$ to $100\%$ of
+runs in the fourth through seventh epochs, and in at most $15\%$ before.
 
-With static targets, then, the posterior corrects a poor feedback model as the run goes on.
-The feedback model matters wherever each epoch's information is large against the posterior: at
-the start of a run, and in settings this paper leaves out, such as moving targets, whose process
-noise keeps the posterior from collapsing.
+\Cref{fig:patrol}(c) shows herding. Under own-only feedback all five robots stay on the heavy
+target in the first epoch, since each values its view as if alone. That collapses the heavy
+target's posterior along the herd's shared line of sight, and in the second epoch the herd
+abandons it: $0.2$ robots on average stay, where the myopic optimum keeps two. Own-only feedback
+learns about overlap only through the posterior, one epoch late, and it overshoots again: in the
+fifth epoch $4.0$ robots on average watch the heavy target, all five in a quarter of the runs.
+Slewing costs every model $4$ to $6\%$ of its observing time.
+
+With static targets the posterior corrects a poor feedback model as the run goes on, but not
+quickly here: the partial models take the whole run to come within about $1\%$ of the
+reference. The feedback model matters wherever an epoch's information is large against the
+posterior along the direction it adds: at the start of a run, whenever a view turns toward a
+direction the team has not yet seen, and in settings this paper leaves out, such as moving
+targets, whose process noise keeps the posterior from collapsing.
 % Script: experiments/f7_patrol.py

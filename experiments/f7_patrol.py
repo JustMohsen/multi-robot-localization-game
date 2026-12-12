@@ -18,7 +18,7 @@ import numpy as np
 
 from looktogether import style
 from looktogether.feedback import Feedback
-from looktogether.objective import curvature
+from looktogether.objective import curvature, one_hot, set_gain, team_gain
 from looktogether.patrol import (
     Negotiation,
     PatrolRun,
@@ -39,6 +39,7 @@ MODELS = {
     Feedback.OWN_ONLY: ("own only", style.AQUA),
 }
 TARGETS = ("heavy", "north", "south")
+SWEEPER = 3
 
 
 def epoch_curvature(run: PatrolRun) -> np.ndarray:
@@ -49,6 +50,28 @@ def epoch_curvature(run: PatrolRun) -> np.ndarray:
         values.append(curvature(patrol.epoch_game(k, run.information[k], heading)))
         heading = patrol.heading_after(k, run.assignment[k])
     return np.array(values)
+
+
+def sweeper_values(run: PatrolRun) -> np.ndarray:
+    """(K, 3) for the sweeper, every other robot as committed: what it adds at the heavy target,
+    what it adds at its best light target (nats), and the angle between its view of the heavy
+    target and that target's long axis at the epoch start (degrees)."""
+    patrol = herding_patrol()
+    heading = None
+    rows = []
+    for k in range(run.n_epochs):
+        game = patrol.epoch_game(k, run.information[k], heading)
+        options = np.repeat(run.assignment[k][None], patrol.n_targets, axis=0)
+        options[:, SWEEPER] = np.arange(patrol.n_targets)
+        mask = one_hot(options, patrol.n_targets)
+        mask[:, SWEEPER] = 0.0
+        added = team_gain(game, options) - set_gain(game, mask)
+        bearing = patrol.bearings((k + 0.5) * patrol.epoch)[SWEEPER, 0]
+        long_axis = np.linalg.eigh(np.linalg.inv(run.information[k, 0]))[1][:, 1]
+        cosine = abs(np.cos(bearing) * long_axis[0] + np.sin(bearing) * long_axis[1])
+        rows.append((added[0], added[1:].max(), np.degrees(np.arccos(min(cosine, 1.0)))))
+        heading = patrol.heading_after(k, run.assignment[k])
+    return np.array(rows)
 
 
 def on_heavy(run: PatrolRun) -> np.ndarray:
@@ -98,15 +121,7 @@ def main() -> None:
         linewidth=1.0,
         zorder=2,
     )
-    style.label(
-        ax_b,
-        24,
-        float(curvature_bound(curv[-1])) - 0.03,
-        "$1/(1+c_k)$",
-        ha="right",
-        va="top",
-        color=style.INK_SECONDARY,
-    )
+    style.label(ax_b, 3.5, 0.6, "$1/(1+c_k)$", ha="left", color=style.INK_SECONDARY)
     ax_b.set_xlim(0, EPOCHS - 1)
     ax_b.set_ylim(0.5, 1.02)
     ax_b.set_xlabel("epoch $k$")
@@ -141,6 +156,11 @@ def main() -> None:
         f"myopic reference: info {reference.team_information[-1]:.2f} nats, "
         f"areas {np.round(reference.ellipse_area()[-1], 3)}, first {reference.assignment[0]}"
     )
+    sweep = sweeper_values(reference)[:9]
+    print(f"sweeper on the myopic run, epochs 0-8: on {reference.assignment[:9, SWEEPER]}")
+    print(f"  adds at heavy {np.round(sweep[:, 0], 2)}")
+    print(f"  adds at light {np.round(sweep[:, 1], 2)}")
+    print(f"  view off the heavy target's long axis {np.round(sweep[:, 2]).astype(int)}")
     for f, (name, _) in MODELS.items():
         ratio = np.array([r.team_information[1:] / reference.team_information[1:] for r in runs[f]])
         share = np.array([r.gain / r.optimum for r in runs[f]])
@@ -150,7 +170,7 @@ def main() -> None:
             f"{name:11s} info/ref @ epochs 1,2,5,10,25 {np.round(ratio.mean(0)[[0, 1, 4, 9, 24]], 3)}"
             f" | epoch share @0,1,2 {np.round(share.mean(0)[:3], 3)} mean {share.mean():.3f}"
             f" | final areas {np.round(final[f], 3)} | dwell {dwell:.2f} | first {first}"
-            f" | on heavy @0..3 {np.round(np.mean([on_heavy(r) for r in runs[f]], axis=0)[:4], 2)}"
+            f" | on heavy @0..7 {np.round(np.mean([on_heavy(r) for r in runs[f]], axis=0)[:8], 1)}"
         )
 
 
