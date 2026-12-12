@@ -23,13 +23,14 @@ worth. The rule matters as much as the number. Paid by equal shares instead of m
 contributions, count-only feedback averages more than strength sums on random scenes, though its
 guarantee fades as $1/N$ (\cref{prop:equal-shares}).
 
-\emph{Synergy under pose uncertainty.} Our robots know where they are, so their measurements are
-conditionally independent given the targets, and information gain is
-submodular~\cite{krause2005}; \cref{lem:pair} is that fact in geometric form. If the robots
-localize themselves from shared landmarks or from one another, their pose errors correlate, the
-conditional independence fails, and two observations can be worth more together than apart.
-Submodularity, Vetta's bound and \cref{thm:curvature} then all lapse, and the choice of reward
-has to be revisited.
+\emph{Beyond uncertain positions.} \Cref{sec:pose} keeps the robots' positions independent a
+priori, so they correlate only through ranges to shared targets. Robots that range one another
+correlate them directly, and a robot's best action then depends on how well its teammates know
+where they are. Landmarks show the limit of per-epoch rewards most sharply. A range to a
+landmark nobody needs earns nothing in its own epoch and pays only later, through every range
+the robot then takes from the position it fixed. Myopic rewards never credit it, so a patrol
+that should visit landmarks needs rewards that look ahead, or a joint state carried across
+epochs that pays the landmark when its value arrives.
 
 \emph{Utility design.} When a target's welfare depends only on how many robots observe it, the
 linear programs of~\cite{paccagnan2020,chandan2021} settle the design question, but their worst
@@ -67,5 +68,7 @@ bound is tight, but the equilibria that attain it are fragile and shallow, so ex
 with payoff-based learning finds near-optimal assignments. The cheaper feedback models fail in
 opposite directions, and on random scenes the one that tells a robot more does worse. On patrol the per-epoch
 bounds hold throughout and, without slew, compose over the run, for moving targets once the run
-is scored by what the team learns about their trajectories. Uncertain robot poses and non-myopic
-decisions are the next steps.
+is scored by what the team learns about their trajectories. Robots unsure of where they are
+keep the potential, and their guarantee degrades with how far ranges stop having diminishing
+returns. Such ranges can make an equilibrium as bad as one likes, yet on random scenes the
+worst equilibrium barely moves. Non-myopic decisions are the next step.
