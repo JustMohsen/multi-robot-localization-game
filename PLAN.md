@@ -148,7 +148,7 @@ Robots drive fixed paths and replay the game at every decision epoch.
 - Introduction, related work, discussion, conclusion.
   - Related work positions the paper against Arslan, Marden and Shamma (2007) and the conditional-information potential games of Choi, Lee and Park.
   - The discussion covers the synergy pose uncertainty would introduce, utility design, and the limits of per-epoch guarantees.
-- Tighten figures and captions; one script regenerates every figure and video.
+- Tighten figures and captions; `experiments/run_all.py` regenerates every figure and video, the README GIF and the PDF.
 - README: one-paragraph summary, a GIF of V1, how to reproduce.
 - **Exit:** a complete draft compiles to PDF.
 

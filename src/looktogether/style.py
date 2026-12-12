@@ -104,12 +104,15 @@ def label(ax: Axes, x: float, y: float, text: str, **kwargs: Any) -> None:
 
 
 def save(fig: Figure, root: Path, name: str) -> Path:
-    """Write the paper's PDF to paper/figures and a PNG preview to runs/figures."""
+    """Write the paper's PDF to paper/figures and a PNG preview to runs/figures.
+
+    The PDF carries no creation date, so rerunning a script reproduces it byte for byte.
+    """
     pdf = root / "paper" / "figures" / f"{name}.pdf"
     png = root / "runs" / "figures" / f"{name}.png"
     pdf.parent.mkdir(parents=True, exist_ok=True)
     png.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(pdf)
+    fig.savefig(pdf, metadata={"CreationDate": None})
     fig.savefig(png)
     plt.close(fig)
     return pdf
