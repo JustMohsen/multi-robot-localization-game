@@ -2,6 +2,8 @@
 
 Locked on 2026-12-11; patrol simulation and video added the same day. Effort budget: 4 full-time days.
 
+Extended on 2026-12-12 with five extensions, Phases 8 to 12 of [PLAN.md](PLAN.md), budgeted at about 4 more days. The core took one.
+
 ## Problem
 
 - 2D. $N$ robots, $M$ static targets with Gaussian position priors.
@@ -25,16 +27,19 @@ Locked on 2026-12-11; patrol simulation and video added the same day. Effort bud
 
 ## Realism cap
 
-Slew time and range-dependent noise only. No field-of-view limits, occlusion or vehicle dynamics.
+Slew time and range-dependent noise, plus, in the extensions, target process noise and robot odometry drift. No field-of-view limits, occlusion or vehicle dynamics.
 
-## Stretch, only if the core finishes early
+## Extensions
 
-- **Utility design.** With identical robots, aligned views and equal strengths, each target's value depends only on how many robots observe it, $W(n)=\ln(1+ns)$. That fits the framework of Paccagnan, Chandan and Marden. Use their linear program to compute the exact worst-case efficiency of marginal-contribution rewards and the optimal reward rule, and compare the two.
-- **Estimator check.** Simulate noisy ranges, run an estimator, and compare empirical error ellipses with the predicted ones.
+6. **Feedback repair.** Report each co-observer's strength along with the count. The repaired reward is the exact marginal contribution of an aligned surrogate of $G$, so the game stays a potential game; bound its equilibria and test it on random scenes.
+7. **Utility design.** With identical robots, aligned views and equal strengths, each target's value depends only on how many robots observe it, $W(n)=\ln(1+ns)$. That fits the framework of Paccagnan, Chandan and Marden. Use their linear programs to compute the exact worst-case efficiency of marginal-contribution rewards and the optimal reward rule, and compare the two.
+8. **Estimator check.** Simulate noisy ranges, run an estimator, and compare empirical error ellipses with the predicted ones. The same check covers the patrol's epoch-midpoint geometry.
+9. **Moving targets.** Targets follow known nominal paths with process noise. Extend the whole-run guarantee by scoring trajectory information; a 25-epoch patrol and video.
+10. **Pose uncertainty.** Robots with Gaussian pose priors and odometry drift, and a known landmark they may range. Find where submodularity fails, what that does to equilibria and to learning, and what the team does with the landmark on patrol.
 
 ## Out of scope
 
-- Robot pose uncertainty, in any form, and observations of landmarks or teammates. Full SLAM breaks submodularity; it is future work.
-- Robots choosing their own paths, moving targets, and learning across epochs from realized rewards.
+- Full SLAM: landmark mapping, data association, robots ranging each other.
+- Robots choosing their own paths, and learning across epochs from realized rewards.
 - 3D worlds, vision, real data, trained models.
 - No-regret learners (EXP3), a joint strategy fictitious play baseline, noisy feedback, continuous time allocation.
