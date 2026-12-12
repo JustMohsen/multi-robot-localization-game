@@ -166,10 +166,16 @@ class Patrol(BaseModel):
         return np.asarray(1.0 - angle / (rate[:, None] * self.epoch))
 
     def epoch_game(
-        self, k: int, information: npt.ArrayLike, heading: npt.ArrayLike | None
+        self,
+        k: int,
+        information: npt.ArrayLike,
+        heading: npt.ArrayLike | None,
+        targets: npt.ArrayLike | None = None,
     ) -> SensingGame:
-        """The static game of epoch k, from the posterior `information` (M, 2, 2)."""
-        offset = self.target_positions[None] - self.positions((k + 0.5) * self.epoch)[:, None]
+        """The static game of epoch k, from the posterior `information` (M, 2, 2), linearized at
+        `targets` (M, 2), by default the prior means."""
+        at = self.target_positions if targets is None else np.asarray(targets, dtype=float)
+        offset = at[None] - self.positions((k + 0.5) * self.epoch)[:, None]
         distance = np.linalg.norm(offset, axis=-1)
         if np.any(distance == 0.0):
             raise ValueError("a robot's path crosses the prior mean of a target")

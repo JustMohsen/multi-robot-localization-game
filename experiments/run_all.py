@@ -26,6 +26,7 @@ FIGURES = (
     "f6_feedback",
     "f7_patrol",
     "f8_design",
+    "f9_estimator",
 )
 VIDEOS = ("v1_patrol_video", "v2_swap_clip")
 VIDEO = ROOT / "runs" / "videos" / "v1_patrol.mp4"
