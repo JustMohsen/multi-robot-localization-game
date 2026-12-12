@@ -54,19 +54,7 @@ equilibria earns at least a third of the best plan. Slew falls outside the propo
 makes an observation's information depend on the target the robot watched the epoch before, so
 the run's gain is no longer a function of the set of observations alone.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
-\caption{The herding patrol under each feedback model, $25$ epochs of $6\,$s, mean of $20$ runs.
-(a)~Team information relative to the myopic reference, which commits each epoch game's
-optimum; bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own
-game's optimum, against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots
-observing the heavy target. Every run starts from each robot's own best target, which puts all
-five on the heavy target.}
-\label{fig:patrol}
-\end{figure*}
-
-\subsection{A patrol whose views turn}
+\subsection{A patrol whose views turn}\label{sec:arc-patrol}
 
 Every robot drives back and forth along an arc centred on a heavy target of weight $3$, so its
 range to that target never changes, but its view of it can turn. Three robots, the herd, patrol

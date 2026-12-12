@@ -7,6 +7,21 @@ unchanged under all three. We divide rewards by $G(\astar)$, which makes the opt
 puts temperatures and tolerances in units of the optimum, the normalization both analyses
 assume.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f5_learning.pdf}
+\caption{Payoff-based learning under exact and count-only feedback. (a)~Swapped scene, $S=19$,
+$W=4$, aligned, every run started at the swap: share of $2000$ runs committed to the optimum.
+(b)~Expected rounds until log-linear learning first plays the optimum from the swap, at
+$\omega=0.05$. Lines: the learner's Markov chain solved exactly. Circles: means of $1000$
+simulated runs. (c)~Random scenes, $1000$ scenes with $10$ runs each from random starts: mean
+share of the optimum committed to if negotiation stopped at that round. The committed
+assignment is the one played most in the last $50$ rounds. Log-linear: $\tau=0.01$,
+$\omega=0.05$. Sample experimentation: $\varepsilon=0.05$, $L=50$, $\delta=0.005$, inertia
+$\tfrac12$.}
+\label{fig:learning}
+\end{figure*}
+
 \emph{Payoff-based log-linear learning}~\cite{marden2012} keeps a robot on its action until it
 experiments, which it does with probability $\omega$ per round, choosing an action uniformly. In
 the round after an experiment it keeps the new action or returns to the old one with
@@ -70,21 +85,6 @@ $0.94$ nats, $16\%$ of the optimum and $23$ times deeper. Count-only feedback hi
 shallowness that \cref{prop:shallow} guarantees.
 % Q: test_swap_barriers_match_rewards, test_canonical_swap_barriers
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f5_learning.pdf}
-\caption{Payoff-based learning under exact and count-only feedback. (a)~Swapped scene, $S=19$,
-$W=4$, aligned, every run started at the swap: share of $2000$ runs committed to the optimum.
-(b)~Expected rounds until log-linear learning first plays the optimum from the swap, at
-$\omega=0.05$. Lines: the learner's Markov chain solved exactly. Circles: means of $1000$
-simulated runs. (c)~Random scenes, $1000$ scenes with $10$ runs each from random starts: mean
-share of the optimum committed to if negotiation stopped at that round. The committed
-assignment is the one played most in the last $50$ rounds. Log-linear: $\tau=0.01$,
-$\omega=0.05$. Sample experimentation: $\varepsilon=0.05$, $L=50$, $\delta=0.005$, inertia
-$\tfrac12$.}
-\label{fig:learning}
-\end{figure*}
-
 \subsection{Escaping the swap}
 
 A log-linear robot at the swap tries its strong target with probability $\omega/2$ per round
@@ -119,6 +119,19 @@ commits to the optimum within about $1000$ rounds, log-linear learning first. Un
 feedback $87\%$ of log-linear runs and $67\%$ of sample experimentation runs have done so after
 $3000$ rounds.
 % Script: experiments/f5_learning.py
+
+% Placed here so it floats to the top of the page where the patrol section starts.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
+\caption{The patrol of \cref{sec:arc-patrol} under each feedback model, $25$ epochs of $6\,$s,
+mean of $20$ runs. (a)~Team information relative to the myopic reference, which commits each epoch game's
+optimum; bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own
+game's optimum, against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots
+observing the heavy target. Every run starts from each robot's own best target, which puts all
+five on the heavy target.}
+\label{fig:patrol}
+\end{figure*}
 
 \subsection{Random scenes}
 
