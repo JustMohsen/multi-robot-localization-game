@@ -106,6 +106,77 @@ learns about overlap only through the posterior, one epoch late, and it overshoo
 fifth epoch $4.0$ robots on average watch the heavy target, all five in a quarter of the runs.
 Slewing costs every model $4$ to $6\%$ of its observing time.
 
+% Placed here so it floats to the page where Section VII-C starts.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f10_moving.pdf}
+\caption{The patrol of \cref{fig:patrol} with every target random-walking, mean of $20$ runs.
+(a)--(c)~As in \cref{fig:patrol}, with each target wandering $0.5\,$m per epoch and the run scored
+by trajectory information. (d)~The ratio in (a) after $25$ epochs against how far the targets
+wander per epoch, $\sqrt{qT}$. The dotted line marks (a)--(c), and zero wander is
+\cref{fig:patrol}.}
+\label{fig:moving}
+\end{figure*}
+
+With static targets the posterior corrects a poor feedback model as the run goes on, but not
+quickly here: the partial models take the whole run to come within about $1\%$ of the
+reference. The feedback model matters wherever an epoch's information is large against the
+posterior along the direction it adds: at the start of a run, whenever a view turns toward a
+direction the team has not yet seen, and in every epoch once targets move.
+% Script: experiments/f7_patrol.py
+
+\subsection{Moving targets}\label{sec:moving}
+
+Let each target follow a known nominal path at constant velocity, plus a random walk of
+diffusion $q$. The state of epoch $k$ is the target's position at the epoch midpoint, where the
+geometry is taken. Between states the mean moves along the nominal path and the covariance
+grows by $qT\,I$; the prior describes $t=0$, so it grows by $qT/2$ into the first epoch. Each
+epoch's game is the static game whose prior is the last posterior carried forward, so every
+per-epoch result still holds. Ranges are linearized on the nominal path, so what an observation
+adds is still fixed in advance.
+% Q: test_still_targets_reproduce_the_static_patrol,
+%    test_covariance_grows_by_q_dt_between_epochs, test_targets_follow_their_nominal_paths
+
+Scoring a run by what the team knows at its end about the final positions fails twice. Process
+noise erodes what early epochs learned, and the score is not submodular. Take a target known to
+$0.5\,$m along one axis and $5\,$m along the other, and two views $5^\circ$ either side of the
+well-known axis, each with noise $0.2\,$m. About the target's current position they add
+$2.48\,$nats each and $4.95$ together. About its position after the covariance grows by
+$1\,\mathrm{m}^2$ they add $0.67$ each and $2.24$ together, $69\%$ more than apart. The random walk
+caps what a direction already known well is worth, and only the two views together reveal the
+poorly known direction across them. Jawaid and Smith~\cite{jawaid2015} show that the common
+estimation-error metrics of linear systems are not submodular in general; an isotropic random
+walk is enough.
+% Q: test_information_about_the_next_position_is_not_submodular
+
+The information about the targets' trajectories is a fair score. Stack target $j$'s states at
+$t=0$ and at every epoch midpoint into one vector, whose prior information $\Omega_j$ follows
+from the random walk. An observation of target $j$ by robot $i$ in epoch $k$ adds
+$s_{ij}E_k^\T u_{ij}u_{ij}^\T E_k$, where $E_k$ picks out epoch $k$'s state, and the trajectory
+information $G_\xi$ is \eqref{eq:objective} with these matrices in place of $\Lambda_j$.
+
+\begin{corollary}[Moving targets]\label{cor:moving}
+Let $q>0$. Each epoch's game scores a set of observations by its gain in $G_\xi$ given the
+earlier epochs. Without slew, \cref{prop:composition} therefore holds with $G_\xi$ as the team
+information.
+\end{corollary}
+
+\begin{proof}
+Each observation adds a rank-one term, so the proof of \cref{lem:submodular} shows that $G_\xi$
+is normalized, monotone and submodular. Let $\Omega$ be target $j$'s trajectory information after
+the epochs before $k$, and $B$ what epoch $k$'s observations add to its state. Sylvester's
+identity gives
+\begin{align*}
+  &\logdet(\Omega+E_k^\T BE_k)-\logdet\Omega\\
+  &\qquad=\logdet(\Lambda_k+B)-\logdet\Lambda_k,
+\end{align*}
+where $\Lambda_k=(E_k\Omega^{-1}E_k^\T)^{-1}$ is the information about epoch $k$'s state given
+the earlier epochs. That is the Kalman filter's prior for epoch $k$, and the epoch game's. The
+proof of \cref{prop:composition} then holds as written.
+\end{proof}
+% Q: test_epoch_gains_are_trajectory_information_increments,
+%    test_per_epoch_play_composes_over_the_run
+
 % Placed here so it floats to the top of the page where Section VIII starts.
 \begin{figure*}[t]
 \centering
@@ -121,10 +192,21 @@ with the estimator in the loop.}
 \label{fig:estimator}
 \end{figure*}
 
-With static targets the posterior corrects a poor feedback model as the run goes on, but not
-quickly here: the partial models take the whole run to come within about $1\%$ of the
-reference. The feedback model matters wherever an epoch's information is large against the
-posterior along the direction it adds: at the start of a run, whenever a view turns toward a
-direction the team has not yet seen, and in settings this paper leaves out, such as moving
-targets, whose process noise keeps the posterior from collapsing.
-% Script: experiments/f7_patrol.py
+\Cref{fig:moving} replays the arc patrol with every target wandering $0.5\,$m per epoch,
+$q=0.042\,\mathrm{m^2/s}$, from the start and with the negotiation and seeds of
+\cref{fig:patrol}. The gap between feedback models persists. After $25$ epochs exact feedback
+holds $97.7\%$ of the myopic reference's trajectory information, strength sums $94.8\%$,
+count-only $90.2\%$ and own-only $90.6\%$. Over the last ten epochs they commit $98.5\%$,
+$94.1\%$, $90.8\%$ and $78.0\%$ of each epoch's optimum, against $98.8$ to $99.0\%$ without
+motion. Process noise keeps late epochs as curved as early ones: along the reference run the
+curvature averages $0.92$ over the last ten epochs, against $0.19$ without motion. Own-only
+feedback learns about overlap only through the posterior, and process noise erases the lesson
+every epoch. Over the last ten epochs it puts all five robots on the heavy target $72\%$ of the
+time, where exact feedback keeps $2.9$ there on average.
+
+\Cref{fig:moving}(d) varies the wander from zero to $1\,$m per epoch, the size of the prior.
+Exact feedback never falls below $96.9\%$ of the reference. Count-only loses most of its share by
+$0.3\,$m and then levels off near $89\%$, while own-only declines steadily, to $83.6\%$ at
+$1\,$m. Which partial model does worse therefore depends on how fast the targets move:
+count-only below about $0.5\,$m per epoch, own-only above.
+% Script: experiments/f10_moving.py

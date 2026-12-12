@@ -50,8 +50,8 @@ will open later: a robot about to see a target from a new angle might be better 
 until then. Non-myopic planners~\cite{lee2018,atanasov2015} address this at higher cost. The
 patrol shows where feedback matters: in epochs whose information is large against the posterior
 along the directions it adds. With static targets the posterior eventually closes every
-direction. With moving targets process noise reopens them, so we expect the gap between feedback
-models to persist rather than fade.
+direction. With moving targets process noise reopens them, and the gap between feedback models
+persists (\cref{sec:moving}).
 
 \emph{Wide priors.} The predicted rewards hold while each prior sags less than about half the
 range noise across it (\cref{sec:estimation}), which covers every scene here. Beyond that they
@@ -66,5 +66,6 @@ objective. Every coarse correlated equilibrium earns at least $1/(1+c)$ of the o
 bound is tight, but the equilibria that attain it are fragile and shallow, so exact feedback
 with payoff-based learning finds near-optimal assignments. The cheaper feedback models fail in
 opposite directions, and on random scenes the one that tells a robot more does worse. On patrol the per-epoch
-bounds hold throughout and, without slew, compose over the run. Moving targets, uncertain robot
-poses and non-myopic decisions are the next steps.
+bounds hold throughout and, without slew, compose over the run, for moving targets once the run
+is scored by what the team learns about their trajectories. Uncertain robot poses and non-myopic
+decisions are the next steps.

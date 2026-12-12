@@ -52,9 +52,12 @@ pooled at the epoch midpoint, and track every target with the iterated EKF
 sweep their arcs their views of a target spread in angle, so the ranges as taken predict up to
 $3\%$ more information in the first two epochs, and within $1\%$ afterwards. The realized
 information stays within $2\%$ of the midpoint prediction throughout and ends $0.5\%$ short,
-with mean NEES between $1.99$ and $2.10$.
+with mean NEES between $1.99$ and $2.10$. Moving targets (\cref{sec:moving}) are tracked as
+honestly: with every target drifting at $0.36\,$m/s and random-walking with
+$q=0.05\,\mathrm{m^2/s}$, the filter predicts along the nominal path before each epoch, its mean
+NEES stays within $0.2$ of $2$, and it realizes within $3\%$ of what the ranges as taken predict.
 % Q: test_a_robot_that_stands_still_takes_the_games_ranges,
-%    test_tracking_the_patrol_realizes_the_prediction
+%    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly
 
 Last, we put the estimator in the loop: each epoch's game is linearized at the current estimates
 and posteriors instead of the prior means. The committed assignment then changes in $35\%$ of
