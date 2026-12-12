@@ -141,3 +141,25 @@ def count_only_blocking_share(strong: npt.ArrayLike, weak: npt.ArrayLike) -> Flo
     A = np.asarray(strong, dtype=float)
     eps = np.asarray(weak, dtype=float)
     return np.asarray((np.log(2.0) + np.log1p(eps)) / (np.log1p(A) + np.log1p(eps)))
+
+
+def swap_barrier(strong: npt.ArrayLike, weak: npt.ArrayLike) -> FloatArray:
+    """Potential a robot gives up to leave the aligned swap: 2 ln(1 + W) - ln(1 + S + W).
+
+    Under exact feedback a robot's reward changes by exactly the change in G, and the cheapest
+    exit sends one robot to join the other. Zero at S = W^2 + W, where the swap is tight.
+    """
+    S = np.asarray(strong, dtype=float)
+    W = np.asarray(weak, dtype=float)
+    return np.asarray(2.0 * np.log1p(W) - np.log1p(S + W))
+
+
+def swap_barrier_count_only(strong: npt.ArrayLike, weak: npt.ArrayLike) -> FloatArray:
+    """The same exit under count-only feedback: ln(1 + W) - ln[(1 + 2S) / (1 + S)].
+
+    The robot that moves to its strong target assumes the weak robot already there duplicates
+    its own view, so it undervalues the move.
+    """
+    S = np.asarray(strong, dtype=float)
+    W = np.asarray(weak, dtype=float)
+    return np.asarray(np.log1p(W) - np.log((1.0 + 2.0 * S) / (1.0 + S)))

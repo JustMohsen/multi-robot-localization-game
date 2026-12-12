@@ -1,8 +1,9 @@
 """What each robot scores: three feedback models.
 
-They differ only in what a robot assumes about the geometry of the robots that share its target.
+They differ only in what a robot assumes about the views of the robots that share its target:
+their directions and their strengths.
 
-- EXACT: the true marginal contribution G(a) - G(a_-i). True geometry.
+- EXACT: the true marginal contribution G(a) - G(a_-i).
 - COUNT_ONLY: the robot's gain if each of the n_j - 1 co-observers duplicated its own view,
   w_j ln[(1 + n_j alpha_ij) / (1 + (n_j - 1) alpha_ij)]. Full overlap.
 - OWN_ONLY: w_j ln(1 + alpha_ij), as if the robot were alone. No overlap.
