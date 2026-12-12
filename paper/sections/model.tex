@@ -1,0 +1,83 @@
+\section{Model}\label{sec:model}
+
+\subsection{Targets, robots and measurements}
+
+There are $N$ robots at known positions $p_1,\dots,p_N\in\R^2$ and $M$ static targets. Target
+$j$ has unknown position $x_j\in\R^2$ with Gaussian prior $\mathcal N(\mu_j,P_{0,j})$ and prior
+information matrix $\Lambda_{0,j}=P_{0,j}^{-1}$. Each robot observes one target. Robot $i$
+chooses $a_i\in[M]=\{1,\dots,M\}$, and $a=(a_1,\dots,a_N)$ is an \emph{assignment}.
+
+Robot $i$ observing target $j$ measures range, $z_{ij}=\lVert x_j-p_i\rVert+v_{ij}$, with
+independent noise $v_{ij}\sim\mathcal N(0,\sigma_{ij}^2)$. Linearized at the prior mean, the
+measurement Jacobian is $u_{ij}^\T$, where $u_{ij}=(\mu_j-p_i)/\lVert\mu_j-p_i\rVert$ is the unit
+line of sight. The measurement therefore adds rank-one information
+\begin{equation}
+  I_{ij}=s_{ij}\,u_{ij}u_{ij}^\T,\qquad s_{ij}=\sigma_{ij}^{-2}.
+\end{equation}
+The linearization holds when the prior standard deviation is small next to the range, so the
+line of sight barely turns across the prior; every scene we simulate keeps that ratio at or
+below $0.2$. In geometric scenes the noise grows with range,
+$\sigma_{ij}=\sigma_{\mathrm{ref}}\,d_{ij}/d_{\mathrm{ref}}$. Given an assignment, the posterior
+information at target $j$ is
+\begin{equation}\label{eq:posterior}
+  \Lambda_j(a)=\Lambda_{0,j}+\sum_{i:\,a_i=j}I_{ij}.
+\end{equation}
+
+\subsection{Team objective}
+
+The team scores an assignment by its weighted log-determinant information gain,
+\begin{equation}\label{eq:objective}
+  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big],
+\end{equation}
+with target weights $w_j>0$. Each term has two readings. It equals $2\ln(A_{0,j}/A_j(a))$,
+where $A$ is the area of a fixed-probability uncertainty ellipse, so a larger gain means smaller
+ellipses. It is also twice the mutual information between $x_j$ and the measurements of target
+$j$ under the linearized Gaussian model. Either way, $G$ is the D-optimal design criterion, and
+it can be evaluated before any measurement is taken.
+
+It helps to view $G$ as a set function. Let $V=[N]\times[M]$ be the set of all robot--target
+observations. For $X\subseteq V$, let $\Lambda_j(X)=\Lambda_{0,j}+\sum_{(i,j)\in X}I_{ij}$ and
+define $G(X)$ by \eqref{eq:objective} with $\Lambda_j(X)$ in place of $\Lambda_j(a)$. An
+assignment selects one observation per robot, $S(a)=\{(i,a_i):i\in[N]\}$, and $G(a)=G(S(a))$. The
+feasible selections are the bases of a partition matroid. We write $G(a_{-i})$ for the score
+with robot $i$ absent, $G(S(a)\setminus\{(i,a_i)\})$.
+
+\subsection{The game}
+
+The robots are the players and the targets their actions. Each robot is paid its marginal
+contribution, also called the Wonderful Life Utility~\cite{wolpert2001},
+\begin{equation}\label{eq:wlu}
+  U_i(a)=G(a)-G(a_{-i}).
+\end{equation}
+An assignment $a$ is a pure Nash equilibrium if no robot gains by switching alone:
+$U_i(a)\ge U_i(a_i',a_{-i})$ for every $i$ and $a_i'$. A distribution $\sigma$ over assignments
+is a coarse correlated equilibrium (CCE) if
+$\E_{a\sim\sigma}[U_i(a)]\ge\E_{a\sim\sigma}[U_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE
+contain the pure and mixed equilibria, and when every robot runs a no-regret learner the
+empirical distribution of play converges to the set of CCE. We measure efficiency by an equilibrium's share of the optimum,
+$G(a)/G(\astar)$, with $\astar\in\arg\max_a G(a)$.
+
+\subsection{Feedback models}\label{sec:feedback-models}
+
+The exact reward \eqref{eq:wlu} requires knowing how a robot's view overlaps with those of its
+co-observers. A fusion node at each target could return it. We also consider two cheaper
+rewards. They differ only in what a robot assumes about the geometry of the $n_j(a)$ robots
+observing its target $j=a_i$, itself included. Let $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  Feedback & Reward of robot $i$ at $j=a_i$ & Assumed overlap \\
+  \midrule
+  Exact & $G(a)-G(a_{-i})$ & True geometry \\
+  Count only & $w_j\ln\frac{1+n_j\alpha_{ij}}{1+(n_j-1)\alpha_{ij}}$ & Full \\
+  Own only & $w_j\ln(1+\alpha_{ij})$ & None \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Count-only feedback is the exact reward if every co-observer duplicated robot $i$'s own
+measurement. Own-only feedback is the exact reward if robot $i$ were alone at its target. Under
+every feedback model, the robots play the game their rewards define, and the team is scored by
+$G$.

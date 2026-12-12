@@ -1,0 +1,61 @@
+\documentclass[conference]{IEEEtran}
+
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\T}{\mathsf{T}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\logdet}{\log\det}
+\newcommand{\astar}{a^\star}
+
+\begin{document}
+
+\title{Choosing Where to Look Together:\\A Potential Game for Multi-Robot Target Localization}
+
+% Author block is filled in with the final draft.
+\author{\IEEEauthorblockN{[author]}}
+
+\maketitle
+
+\begin{abstract}
+% Draft; revised once the numerics, learning and patrol results are in.
+Robots that localize targets with range sensors must decide which target each one observes.
+We pose this as a game in which each robot is paid its marginal contribution to the team's
+expected information gain, a log-determinant objective. The game has an exact potential, and
+because the objective is submodular, every equilibrium earns at least half the optimum. Viewing
+geometry sets the curvature $c$ of the objective, and we show that every coarse correlated
+equilibrium earns at least $1/(1+c)$ of the optimum. Two robots with orthogonal views add their
+information exactly, so $c=0$ and every equilibrium is optimal. Aligned views overlap, and we
+construct two-robot scenes in which an equilibrium earns exactly $1/(1+c)$ of the optimum for
+every $c\in(0,1)$, so the bound is tight for range sensing. Such equilibria survive only a
+narrow range of misalignment. We then compare payoff-based learners and three feedback models,
+which differ in what a robot assumes about the geometry of its teammates, and run the game
+repeatedly on robots that patrol fixed paths.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/model}
+\input{sections/analysis}
+\input{sections/numerics}
+\input{sections/learning}
+\input{sections/patrol}
+\input{sections/discussion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
