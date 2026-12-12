@@ -28,6 +28,7 @@ src/looktogether/
   sensing.py      range information, noise vs range, slew and dwell scaling, closed-form pair gain
   objective.py    G(a), per-target gains, marginal contributions, curvature
   equilibria.py   enumeration: optimum, every pure equilibrium, worst-equilibrium ratio
+  theory.py       closed forms stated in the paper, each checked against enumeration
   feedback.py     exact, count-only and own-observation rewards
   learners.py     payoff-based log-linear learning, sample experimentation dynamics
   patrol.py       paths, decision epochs, posterior carry, negotiate-then-act loop
@@ -37,7 +38,7 @@ paper/            LaTeX source; paper/figures/ holds the final figures
 tests/
 ```
 
-Tooling follows the sibling project: uv with Python 3.12, ruff, pytest, pydantic. numpy and matplotlib do the work; ffmpeg (installed) writes MP4; MiKTeX with latexmk (installed) builds the paper.
+Tooling follows the sibling project: uv with Python 3.12, ruff, pytest, pydantic. numpy and matplotlib do the work; ffmpeg (installed) writes MP4; LaTeX builds the paper (see Risks: the local MiKTeX engines currently crash).
 
 ## Phases at a glance
 
@@ -159,9 +160,8 @@ Only if Phases 1–4 finish under budget, and never at the expense of V1: utilit
 | Herding doesn't show clearly in the patrol scene | Tune geometry and weights; the static swapped clip carries the message regardless |
 | MP4 export fails | GIF through Pillow |
 | Writing piles up at the end | Each phase drafts its own paper section |
+| Every MiKTeX engine on this machine crashes at startup (MiKTeX 23.10) | Lint the LaTeX source meanwhile; update or reinstall MiKTeX, or switch to Tectonic, before Phase 7 |
 
 ## Papers
 
-In `local_data/papers/`: Arslan, Marden and Shamma (2007); Marden, Arslan and Shamma (2009), *Joint strategy fictitious play with inertia*; Marden and Shamma (2012); Marden and Roughgarden (2014).
-
-Missing, needed by Phase 4: Marden, Young, Arslan and Shamma (2009), *Payoff-based dynamics for multiplayer weakly acyclic games*, SIAM J. Control Optim.
+In `local_data/papers/`: Arslan, Marden and Shamma (2007); Marden, Young, Arslan and Shamma (2009); Marden, Arslan and Shamma (2009), *Joint strategy fictitious play with inertia*; Marden and Shamma (2012); Marden and Roughgarden (2014).
