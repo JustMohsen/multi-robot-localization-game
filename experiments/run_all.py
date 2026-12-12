@@ -1,6 +1,6 @@
 """Regenerate every figure and video of the paper, then optionally the README GIF and the PDF.
 
-    uv run python experiments/run_all.py                  # figures F1-F7 and videos V1, V2
+    uv run python experiments/run_all.py                  # every figure and video
     uv run python experiments/run_all.py --figures-only   # skip the videos
     uv run python experiments/run_all.py --gif --paper    # also docs/v1_patrol.gif and the PDF
 
@@ -25,6 +25,7 @@ FIGURES = (
     "f5_learning",
     "f6_feedback",
     "f7_patrol",
+    "f8_design",
 )
 VIDEOS = ("v1_patrol_video", "v2_swap_clip")
 VIDEO = ROOT / "runs" / "videos" / "v1_patrol.mp4"

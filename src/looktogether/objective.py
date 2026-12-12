@@ -76,3 +76,19 @@ def curvature(game: SensingGame) -> float:
     last = logdet2(full) - logdet2(full - game.information)
     alone = np.log1p(game.alpha)
     return float(1.0 - np.min(last / alone))
+
+
+def pair_curvature(game: SensingGame) -> float:
+    """Total curvature restricted to one co-observer: 1 - min G((i,j) | {(k,j)}) / G({(i,j)}).
+
+    The most a single other view of the same target can take from a view's value. It never
+    exceeds the total curvature, and for two robots the two coincide.
+    """
+    if game.n_robots < 2:
+        return 0.0
+    info = game.information
+    base = game.prior_info[None] + info
+    gain = logdet2(base[:, None] + info[None]) - logdet2(base)[:, None]
+    ratio = gain / np.log1p(game.alpha)[None]
+    others = ~np.eye(game.n_robots, dtype=bool)
+    return float(1.0 - ratio[others].min())

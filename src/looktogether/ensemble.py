@@ -7,12 +7,16 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
+from looktogether.design import CountRule, enumerate_count_rule
 from looktogether.equilibria import enumerate_game
 from looktogether.feedback import Feedback, aligned_curvature, aligned_gain
 from looktogether.objective import curvature
 from looktogether.scene import RangeSensor, SensingGame, random_scene
 
 FloatArray = npt.NDArray[np.float64]
+
+DESIGNED_RULES = (CountRule.EQUAL_SHARE, CountRule.OPTIMAL)
+"""Count-only rewards paid by a designed rule. The marginal rule is count-only feedback itself."""
 
 SHAPES: tuple[tuple[int, int], ...] = tuple((n, m) for n in range(2, 7) for m in (2, 3))
 """(N, M) pairs in the ensemble: up to six robots and three targets, at most 729 assignments."""
@@ -46,7 +50,8 @@ def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
 
     Shares are equilibrium team scores divided by the optimum, all scored by the true G. The
     aligned surrogate's curvature and its best share of the optimum, rho = max G^ / max G, set
-    the strength-sum guarantee rho / (1 + c^).
+    the strength-sum guarantee rho / (1 + c^). Keys `worst_count_<rule>` hold the worst share
+    under count-only beliefs paid by each designed rule.
     """
     rows: dict[str, list[float]] = {
         "n_robots": [],
@@ -60,6 +65,8 @@ def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
         rows[f"worst_{feedback}"] = []
         rows[f"best_{feedback}"] = []
         rows[f"n_nash_{feedback}"] = []
+    for rule in DESIGNED_RULES:
+        rows[f"worst_count_{rule}"] = []
     for game in games:
         rows["n_robots"].append(game.n_robots)
         rows["n_targets"].append(game.n_targets)
@@ -71,6 +78,8 @@ def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
             rows[f"worst_{feedback}"].append(result.worst_nash_ratio)
             rows[f"best_{feedback}"].append(result.best_nash_ratio)
             rows[f"n_nash_{feedback}"].append(float(result.is_nash.sum()))
+        for rule in DESIGNED_RULES:
+            rows[f"worst_count_{rule}"].append(enumerate_count_rule(game, rule).worst_nash_ratio)
         exact = results[Feedback.EXACT]
         rows["aligned_rho"].append(
             float(aligned_gain(game, exact.profiles).max()) / exact.optimal_gain
@@ -83,7 +92,11 @@ ENSEMBLE_PER_SHAPE = 1000
 """The ensemble behind F3 and F6: 1000 scenes for each of the ten (N, M) shapes."""
 
 
+def default_games() -> list[SensingGame]:
+    """The paper's random scenes, redrawn from their fixed seed."""
+    return sample_games(np.random.default_rng(ENSEMBLE_SEED), ENSEMBLE_PER_SHAPE)
+
+
 def default_ensemble() -> dict[str, FloatArray]:
-    """Statistics of the paper's random-scene ensemble, recomputed from its fixed seed."""
-    rng = np.random.default_rng(ENSEMBLE_SEED)
-    return summarize(sample_games(rng, ENSEMBLE_PER_SHAPE))
+    """Statistics of the paper's random-scene ensemble."""
+    return summarize(default_games())

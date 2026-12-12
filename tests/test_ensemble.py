@@ -20,6 +20,9 @@ def test_ensemble_statistics_are_consistent() -> None:
         assert np.all(stats[f"best_{feedback}"] <= 1.0 + 1e-12)
         assert np.all(stats[f"n_nash_{feedback}"] >= 1)
     assert np.all(stats["best_exact"] == 1.0)
+    assert np.all(stats["worst_count_equal_share"] >= 1 / stats["n_robots"] - 1e-12)
+    for rule in ("equal_share", "optimal"):
+        assert np.all(stats[f"worst_count_{rule}"] <= 1.0 + 1e-12)
 
 
 def test_noise_spread_makes_robots_differ() -> None:

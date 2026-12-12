@@ -7,7 +7,8 @@ game the robots play under that feedback; every assignment is scored by the true
 (b) The own-observation collapse of Proposition 12: N identical robots with aligned views and
 M = N targets, the first slightly heavier. Line: closed form; markers: enumeration.
 
-Also writes the summary table paper/figures/f6_table.tex.
+Also writes the summary table paper/figures/f6_table.tex, whose last two rows are count-only
+feedback paid by the designed rules of F8.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ MODELS = {
     Feedback.COUNT_ONLY: ("count only", style.ORANGE, "-"),
     Feedback.OWN_ONLY: ("own only", style.AQUA, "-"),
 }
+DESIGNED = {
+    "count_equal_share": "Count only, equal shares",
+    "count_optimal": "Count only, optimal rule",
+}
 STRENGTH = 9.0
 EXTRA_WEIGHT = 1e-6
 
@@ -43,6 +48,14 @@ def herding_scene(n_robots: int) -> SensingGame:
     )
 
 
+def table_row(name: str, worst: np.ndarray) -> str:
+    bad = 100 * np.mean(worst < 1 - 1e-9)
+    return (
+        f"  {name} & {worst.mean():.3f} & {np.quantile(worst, 0.05):.3f} & "
+        f"{worst.min():.3f} & {bad:.0f}\\% \\\\"
+    )
+
+
 def write_table(stats: dict[str, np.ndarray]) -> None:
     lines = [
         r"\begin{tabular}{@{}lrrrr@{}}",
@@ -51,12 +64,10 @@ def write_table(stats: dict[str, np.ndarray]) -> None:
         r"  \midrule",
     ]
     for feedback, (name, _, _) in MODELS.items():
-        worst = stats[f"worst_{feedback}"]
-        bad = 100 * np.mean(worst < 1 - 1e-9)
-        lines.append(
-            f"  {name.capitalize()} & {worst.mean():.3f} & {np.quantile(worst, 0.05):.3f} & "
-            f"{worst.min():.3f} & {bad:.0f}\\% \\\\"
-        )
+        lines.append(table_row(name.capitalize(), stats[f"worst_{feedback}"]))
+    lines.append(r"  \midrule")
+    for key, name in DESIGNED.items():
+        lines.append(table_row(name, stats[f"worst_{key}"]))
     lines += [r"  \bottomrule", r"\end{tabular}", ""]
     (ROOT / "paper" / "figures" / "f6_table.tex").write_text("\n".join(lines), encoding="utf-8")
 
