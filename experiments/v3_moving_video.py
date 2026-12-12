@@ -80,7 +80,7 @@ class EstimateLayer(render.TeamLayer):
     def belief(self, frame: render.Frame) -> tuple[np.ndarray, np.ndarray]:
         patrol, k = self.scene.patrol, frame.epoch
         info = patrol.propagate(self.information[k], k)
-        mean = self.mean[k] + patrol.velocity * patrol.step(k)
+        mean = self.mean[k] + patrol.displacement(k)
         if frame.round is None:
             f = float(np.clip(frame.time / patrol.epoch - k, 0.0, 1.0))
             info = (1.0 - f) * info + f * self.information[k + 1]

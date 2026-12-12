@@ -15,7 +15,9 @@ from looktogether.learners import (
     committed,
     first_hit,
     learn,
+    learn_online,
     log_linear_hitting_time,
+    most_played,
 )
 from looktogether.objective import curvature, marginal_contributions, team_gain
 from looktogether.scene import SensingGame, swapped_scene, two_robot_example
@@ -201,3 +203,23 @@ def test_tight_swap_is_weak_toward_the_optimum() -> None:
         U = marginal_contributions(game, np.array([[1, 0], [0, 0], [1, 1]]))
         assert U[0, 0] == pytest.approx(U[1, 0])
         assert U[0, 1] == pytest.approx(U[2, 1])
+
+
+@pytest.mark.parametrize("feedback", [Feedback.EXACT, Feedback.OWN_ONLY])
+def test_online_learning_plays_what_the_table_plays(
+    games: list[SensingGame], feedback: Feedback
+) -> None:
+    """Computing rewards as they are needed changes nothing: same generator, same play, same
+    commitment."""
+    learner = LogLinear(temperature=0.01, exploration=0.2)
+    for game in games[::5]:
+        table = GameTable.build([game], feedback)
+        optimum = float(team_gain(game, all_profiles(game.n_robots, game.n_targets)).max())
+        for start in (None, np.zeros(game.n_robots, dtype=np.int64)):
+            tabled = learn(table, learner, 300, 1, np.random.default_rng(5), start=start)
+            online = learn_online(
+                game, feedback, learner, 300, np.random.default_rng(5), optimum, start=start
+            )
+            assert np.array_equal(table.profiles(tabled[:, 0, 0]), online)
+            choice = committed(table, tabled, 50)[0, 0]
+            assert np.array_equal(table.profiles(choice), most_played(online[-50:]))

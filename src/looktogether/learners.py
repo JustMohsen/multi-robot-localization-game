@@ -179,6 +179,56 @@ def _log_linear(
     return history
 
 
+def learn_online(
+    game: SensingGame,
+    feedback: Feedback,
+    learner: LogLinear,
+    rounds: int,
+    rng: np.random.Generator,
+    scale: float,
+    start: npt.ArrayLike | None = None,
+) -> IntArray:
+    """(rounds + 1, N) profiles played by one run of log-linear learning on `game`, row 0 the
+    start, with each round's rewards computed as they are needed rather than read from a table:
+    for games too large to tabulate. Rewards are divided by `scale`, the optimum's value or the
+    best known. With scale = G(a*) and the same generator, it plays exactly what `learn` plays
+    on the game's table.
+    """
+    shape = (1, 1, game.n_robots)
+    if start is None:
+        a0 = rng.integers(0, game.n_targets, size=shape)
+    else:
+        a0 = np.broadcast_to(np.asarray(start, dtype=np.int64), shape).copy()
+
+    def reward(profile: IntArray) -> FloatArray:
+        return np.asarray(rewards(game, profile, feedback) / scale)
+
+    history = np.empty((rounds + 1, game.n_robots), dtype=np.int64)
+    current, previous = a0, a0.copy()
+    history[0] = current[0, 0]
+    u_current = reward(current)
+    u_previous = u_current.copy()
+    experimented = np.zeros(shape, dtype=bool)
+    for t in range(1, rounds + 1):
+        explore = ~experimented & (rng.random(shape) < learner.exploration)
+        draw = rng.integers(0, game.n_targets, size=shape)
+        p_back = 0.5 * (1.0 + np.tanh((u_previous - u_current) / (2.0 * learner.temperature)))
+        back = experimented & (rng.random(shape) < p_back)
+        action = np.where(explore, draw, np.where(back, previous, current))
+        history[t] = action[0, 0]
+        previous, current = current, action
+        u_previous, u_current = u_current, reward(action)
+        experimented = explore
+    return history
+
+
+def most_played(profiles: npt.ArrayLike) -> IntArray:
+    """(N,) the profile played most often among `profiles` (R, N); ties go to the profile that
+    comes first in `itertools.product` order, as in `committed`."""
+    unique, counts = np.unique(np.asarray(profiles, dtype=np.int64), axis=0, return_counts=True)
+    return np.asarray(unique[int(np.argmax(counts))])
+
+
 def _sample_experimentation(
     table: GameTable,
     p: SampleExperimentation,

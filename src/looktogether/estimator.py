@@ -343,7 +343,7 @@ def _walk(
     step each took beyond the nominal path."""
     dt = patrol.step(k)
     step = np.sqrt(patrol.diffusion * dt)[:, None] * rng.standard_normal(truth.shape)
-    return np.asarray(truth + patrol.velocity * dt + step), np.asarray(step)
+    return np.asarray(truth + patrol.displacement(k) + step), np.asarray(step)
 
 
 def _error_stats(
@@ -401,7 +401,7 @@ def track(
     for k in range(run.n_epochs):
         if patrol.moving:
             truth, step = _walk(patrol, k, truth, walk)
-            mean = mean + patrol.velocity * patrol.step(k)
+            mean = mean + patrol.displacement(k)
             info = patrol.propagate(info, k)
             along = patrol.propagate(along, k)
             twin = twin - step
@@ -486,7 +486,7 @@ def track_in_loop(
     for k in range(epochs):
         if patrol.moving:
             truth, _ = _walk(patrol, k, truth, rng)
-            mean = mean + patrol.velocity * patrol.step(k)
+            mean = mean + patrol.displacement(k)
             info = patrol.propagate(info, k)
             midpoint_info = patrol.propagate(midpoint_info, k)
             along_info = patrol.propagate(along_info, k)

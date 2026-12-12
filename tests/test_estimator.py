@@ -172,3 +172,28 @@ def test_moving_targets_are_tracked_honestly() -> None:
     assert np.all(np.abs(tracking.nees[1:] - 2) < 0.2)
     loop = track_in_loop(patrol, 3, 800, np.random.default_rng(6))
     assert np.all(np.abs(loop.nees[1:] - 2) < 0.3)
+
+
+def test_targets_on_routes_are_tracked_honestly() -> None:
+    """The heavy target drives a spline loop at 0.5 m/s with q = 0.05 m^2/s; the others stand
+    still. The truth follows the route, and the filter stays honest."""
+    base = herding_patrol()
+    route = PatrolPath.spline(
+        np.asarray(base.targets[0].position)
+        + np.array([[0.0, 0.0], [4.0, -1.0], [7.0, 2.0], [3.0, 5.0], [-1.0, 3.0]]),
+        speed=0.5,
+    )
+    patrol = Patrol(
+        robots=base.robots,
+        targets=base.targets,
+        epoch=base.epoch,
+        motion=(Motion(route=route, diffusion=0.05), Motion(), Motion()),
+    )
+    run = run_patrol(patrol, epoch_optimum, 4, np.random.default_rng(0))
+    tracking = track(patrol, run, 1000, np.random.default_rng(5))
+    centre = tracking.truth[-1].mean(axis=0)
+    assert np.allclose(centre[0], route.position(patrol.state_time(3)), atol=0.15)
+    assert np.allclose(tracking.truth[-1][:, 1:].std(axis=0), 1.0, rtol=0.1)
+    ratio = tracking.team(tracking.realized)[1:] / tracking.team(tracking.along_path)[1:]
+    assert np.all(np.abs(ratio - 1) < 0.03)
+    assert np.all(np.abs(tracking.nees[1:] - 2) < 0.25)

@@ -30,7 +30,7 @@ FIGURES = (
     "f10_moving",
     "f11_pose",
 )
-VIDEOS = ("v1_patrol_video", "v2_swap_clip", "v3_moving_video")
+VIDEOS = ("v1_patrol_video", "v2_swap_clip", "v3_moving_video", "v4_large_patrol")
 VIDEO = ROOT / "runs" / "videos" / "v1_patrol.mp4"
 GIF = ROOT / "docs" / "v1_patrol.gif"
 

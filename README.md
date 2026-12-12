@@ -6,6 +6,8 @@ Each robot picks one target to observe with a range sensor. The team scores an a
 
 The extensions push each piece further. Telling a robot its co-observers' summed strength, still one number per target, restores a potential and a quarter of the optimum, and paying count-only feedback by equal shares guarantees a tight 1/N. An iterated EKF on simulated ranges realizes the predicted information while each prior sags across the line of sight by less than about half the range noise. With moving targets, per-epoch play still composes once the run is scored by information about the trajectories, and the gap between feedback models persists. When robots are unsure of their own positions, a position used twice makes ranges complementary: the guarantee degrades with a diminishing-returns ratio, and a two-robot stag hunt has equilibria as bad as one likes, which log-linear learning leaves only when both robots move at once. On random scenes the worst equilibrium barely moves.
 
+The largest scene, V4, puts a dozen robots on spline loops, figure-eights and serpentines across a 200 m map, with six still targets and six driving known routes. Each epoch is a game of 12¹² assignments, negotiated by log-linear learning with rewards computed as needed. Exact feedback keeps 97% of the myopic reference's trajectory information; count-only feedback, which blocks robots from sharing targets, keeps 79%.
+
 ![Patrol: five robots on arcs around a heavy target, exact feedback (blue) against own-observation feedback (aqua)](docs/v1_patrol.gif)
 
 *Five robots drive arcs centred on a heavy target, with two light targets to the west. Blue sight lines: the team with exact marginal-contribution rewards. Aqua: the team that sees only its own measurement's value, which herds onto the heavy target. Dashed lines mean the team is still negotiating. The sweeper's view turns across the herd's until the heavy target becomes worth watching from there.*
@@ -14,7 +16,7 @@ The extensions push each piece further. Telling a robot its co-observers' summed
 
 - `src/looktogether/`: the game engine: scenes, sensing, objective, feedback models, equilibrium enumeration, closed forms, learners, utility design, patrol, estimator, pose uncertainty, rendering
 - `tests/`: every number in the paper's analysis, plus the properties the proofs rely on, checked on random scenes
-- `experiments/`: one script per figure (`f1`–`f11`) and video (`v1`–`v3`), and `run_all.py`
+- `experiments/`: one script per figure (`f1`–`f11`) and video (`v1`–`v4`), and `run_all.py`
 - `paper/`: LaTeX source of the paper
 - `SCOPE.md`, `PLAN.md`: scope and phased plan
 - `DECISIONS.md`: the judgment calls made in the extension phases

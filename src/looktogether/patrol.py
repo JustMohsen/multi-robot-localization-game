@@ -12,13 +12,16 @@ The robots negotiate on those predicted rewards, commit to an assignment, and th
 observations are added to the posterior. A sensor tracks its target through the dwell, so it
 starts the next epoch pointed at it, and staying costs no slew.
 
-Targets may move: each follows a known nominal velocity plus a random walk of diffusion q. The
-state of epoch k is a target's position at the epoch midpoint, where the geometry is taken, and
+Targets may move: each follows a known nominal path, a constant velocity or a route driven at
+constant speed, plus a random walk of diffusion q. The state of epoch k is a target's position at the epoch midpoint, where the geometry is taken, and
 the prior describes t = 0. Between states the mean moves along the nominal path and the
 covariance grows by q dt I: by q T / 2 into the first epoch and by q T across each later one.
 Only information is simulated, so the linearization point stays on the nominal path.
 
-Every epoch is therefore a static potential game, and each per-epoch bound applies to it.
+Every epoch is therefore a static potential game, and each per-epoch bound applies to it. Games
+with at most ENUMERATION_LIMIT assignments are solved and negotiated on full reward tables;
+larger ones are negotiated by computing rewards as they are needed, against the best assignment
+local search finds.
 """
 
 from __future__ import annotations
@@ -29,11 +32,26 @@ from dataclasses import dataclass
 import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from scipy.interpolate import CubicSpline
 
 from looktogether.equilibria import all_profiles, nash_mask
 from looktogether.feedback import Feedback
-from looktogether.learners import GameTable, Learner, LogLinear, committed, learn
-from looktogether.objective import logdet2, marginal_contributions, one_hot, team_gain
+from looktogether.learners import (
+    GameTable,
+    Learner,
+    LogLinear,
+    committed,
+    learn,
+    learn_online,
+    most_played,
+)
+from looktogether.objective import (
+    logdet2,
+    marginal_contributions,
+    one_hot,
+    target_information,
+    team_gain,
+)
 from looktogether.scene import RangeSensor, SensingGame, Target, Vec2
 
 FloatArray = npt.NDArray[np.float64]
@@ -41,6 +59,9 @@ IntArray = npt.NDArray[np.int64]
 
 CHI2_95 = 5.991464547107979
 """95% quantile of chi-squared with 2 degrees of freedom: the 95% ellipse is x' P^-1 x <= this."""
+
+ENUMERATION_LIMIT = 1 << 18
+"""Epoch games with at most this many assignments are enumerated; larger ones are not."""
 
 
 class Path(BaseModel):
@@ -73,6 +94,33 @@ class Path(BaseModel):
             for a in angle
         )
         return cls(waypoints=waypoints, closed=False, speed=speed, offset=offset)
+
+    @classmethod
+    def spline(
+        cls,
+        points: npt.ArrayLike,
+        closed: bool = True,
+        speed: float = 1.0,
+        offset: float = 0.0,
+        spacing: float = 0.5,
+    ) -> Path:
+        """A smooth curve through `points` (K, 2): a periodic cubic spline if `closed`, else a
+        natural one driven back and forth. The spline is parameterized by chord length and
+        sampled into a polyline with vertices about `spacing` m apart, so it is driven at
+        constant speed like any other path."""
+        p = np.asarray(points, dtype=float)
+        if len(p) < (3 if closed else 2):
+            raise ValueError(f"a {'closed' if closed else 'open'} spline needs more points")
+        if closed:
+            p = np.vstack([p, p[:1]])
+        chord = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        curve = CubicSpline(chord, p, bc_type="periodic" if closed else "natural")
+        n = max(2, int(np.ceil(chord[-1] / spacing)) + 1)
+        samples = curve(np.linspace(0.0, chord[-1], n))
+        if closed:
+            samples = samples[:-1]
+        waypoints = tuple((float(x), float(y)) for x, y in samples)
+        return cls(waypoints=waypoints, closed=closed, speed=speed, offset=offset)
 
     @property
     def length(self) -> float:
@@ -114,12 +162,20 @@ class PatrolRobot(BaseModel):
 
 
 class Motion(BaseModel):
-    """A target's known nominal velocity and the random walk around it."""
+    """A target's known nominal path, a constant velocity or a route, and the random walk
+    around it."""
 
     model_config = ConfigDict(frozen=True)
 
     velocity: Vec2 = (0.0, 0.0)
+    route: Path | None = Field(default=None, description="Known route; excludes a velocity.")
     diffusion: float = Field(default=0.0, ge=0, description="q: covariance grows by q t I, m^2/s.")
+
+    @model_validator(mode="after")
+    def _route_or_velocity(self) -> Motion:
+        if self.route is not None and any(self.velocity):
+            raise ValueError("a target follows a route or a velocity, not both")
+        return self
 
 
 class Patrol(BaseModel):
@@ -146,7 +202,16 @@ class Patrol(BaseModel):
     def _one_motion_per_target(self) -> Patrol:
         if self.motion is not None and len(self.motion) != len(self.targets):
             raise ValueError(f"{len(self.motion)} motions for {len(self.targets)} targets")
+        for j, route in self._routes():
+            if not np.allclose(route.position(0.0), self.targets[j].position, atol=1e-6):
+                raise ValueError(f"target {j}'s prior mean is not where its route starts")
         return self
+
+    def _routes(self) -> list[tuple[int, Path]]:
+        """(index, route) of every target that follows a route."""
+        if self.motion is None:
+            return []
+        return [(j, m.route) for j, m in enumerate(self.motion) if m.route is not None]
 
     @property
     def n_robots(self) -> int:
@@ -163,7 +228,7 @@ class Patrol(BaseModel):
 
     @property
     def velocity(self) -> FloatArray:
-        """(M, 2) nominal velocities, m/s."""
+        """(M, 2) nominal velocities, m/s; zero for targets on routes."""
         if self.motion is None:
             return np.zeros((self.n_targets, 2))
         return np.array([m.velocity for m in self.motion], dtype=float)
@@ -177,11 +242,23 @@ class Patrol(BaseModel):
 
     @property
     def moving(self) -> bool:
-        return bool(self.velocity.any() or self.diffusion.any())
+        return bool(self.velocity.any() or self.diffusion.any() or self._routes())
 
     def nominal_positions(self, t: float) -> FloatArray:
         """(M, 2) where each target's nominal path is at time t."""
-        return np.asarray(self.target_positions + self.velocity * t)
+        at = np.asarray(self.target_positions + self.velocity * t)
+        for j, route in self._routes():
+            at[j] = route.position(t)
+        return at
+
+    def displacement(self, k: int) -> FloatArray:
+        """(M, 2) how far each target's nominal path carries it from the previous state to
+        epoch k's: from t = 0 for the first epoch."""
+        shift = np.asarray(self.velocity * self.step(k))
+        before = self.state_time(k) - self.step(k)
+        for j, route in self._routes():
+            shift[j] = route.position(self.state_time(k)) - route.position(before)
+        return shift
 
     def state_time(self, k: int) -> float:
         """The time epoch k's state refers to: the epoch midpoint."""
@@ -276,18 +353,80 @@ class Negotiation(BaseModel):
     def __call__(
         self, game: SensingGame, previous: IntArray | None, rng: np.random.Generator
     ) -> tuple[IntArray, IntArray]:
-        table = GameTable.build([game], self.feedback)
-        history = learn(table, self.learner, self.rounds, 1, rng, start=previous)
-        choice = committed(table, history, min(self.window, self.rounds))
-        return table.profiles(history[:, 0, 0]), table.profiles(choice[0, 0])
+        window = min(self.window, self.rounds)
+        if enumerable(game):
+            table = GameTable.build([game], self.feedback)
+            history = learn(table, self.learner, self.rounds, 1, rng, start=previous)
+            choice = committed(table, history, window)
+            return table.profiles(history[:, 0, 0]), table.profiles(choice[0, 0])
+        if not isinstance(self.learner, LogLinear):
+            raise ValueError("games too large to enumerate are negotiated by log-linear learning")
+        scale = float(team_gain(game, best_assignment(game)))
+        played = learn_online(
+            game, self.feedback, self.learner, self.rounds, rng, scale, start=previous
+        )
+        return played, most_played(played[-window:])
+
+
+def enumerable(game: SensingGame) -> bool:
+    """Whether the game has at most ENUMERATION_LIMIT assignments."""
+    return bool(game.n_targets**game.n_robots <= ENUMERATION_LIMIT)
+
+
+def coordinate_ascent(game: SensingGame, start: npt.ArrayLike) -> IntArray:
+    """(N,) robots in turn move to the target that raises G most, until none can: best replies
+    under exact feedback, so the result is a pure equilibrium of the game."""
+    a = np.array(start, dtype=np.int64)
+    choices = np.arange(game.n_targets)
+    improved = True
+    while improved:
+        improved = False
+        for i in range(game.n_robots):
+            trial = np.repeat(a[None], game.n_targets, axis=0)
+            trial[:, i] = choices
+            gain = team_gain(game, trial)
+            best = int(np.argmax(gain))
+            if gain[best] > gain[a[i]] + 1e-12:
+                a[i] = best
+                improved = True
+    return a
+
+
+def greedy_assignment(game: SensingGame) -> IntArray:
+    """(N,) the greedy assignment: repeatedly add the robot-target pair that raises G most."""
+    a = np.full(game.n_robots, -1, dtype=np.int64)
+    mask = np.zeros((game.n_robots, game.n_targets))
+    for _ in range(game.n_robots):
+        L = target_information(game, mask)
+        add = logdet2(L[None] + game.information) - logdet2(L)[None]
+        value = np.where((a < 0)[:, None], game.weight * add, -np.inf)
+        i, j = np.unravel_index(int(np.argmax(value)), value.shape)
+        a[i] = j
+        mask[i, j] = 1.0
+    return a
+
+
+def best_assignment(game: SensingGame, starts: int = 8) -> IntArray:
+    """(N,) the epoch game's optimum if it is enumerable. Otherwise the best of coordinate
+    ascent from the greedy assignment and from `starts` random assignments, drawn from a fixed
+    seed: each a pure equilibrium, so it earns at least 1/(1+c) of the optimum."""
+    if enumerable(game):
+        profiles = all_profiles(game.n_robots, game.n_targets)
+        return np.asarray(profiles[int(np.argmax(team_gain(game, profiles)))])
+    rng = np.random.default_rng(0)
+    candidates = [coordinate_ascent(game, greedy_assignment(game))]
+    for _ in range(starts):
+        candidates.append(coordinate_ascent(game, rng.integers(0, game.n_targets, game.n_robots)))
+    found = np.array(candidates)
+    return np.asarray(found[int(np.argmax(team_gain(game, found)))])
 
 
 def epoch_optimum(
     game: SensingGame, previous: IntArray | None, rng: np.random.Generator
 ) -> tuple[IntArray, IntArray]:
-    """Commit the epoch game's optimum, with no negotiation: the myopic reference."""
-    profiles = all_profiles(game.n_robots, game.n_targets)
-    best = profiles[int(np.argmax(team_gain(game, profiles)))]
+    """Commit the epoch game's optimum, with no negotiation: the myopic reference. For games
+    too large to enumerate, the best assignment local search finds."""
+    best = best_assignment(game)
     return best[None], best
 
 
@@ -295,6 +434,8 @@ def worst_equilibrium(
     game: SensingGame, previous: IntArray | None, rng: np.random.Generator
 ) -> tuple[IntArray, IntArray]:
     """Commit the epoch game's worst pure equilibrium under exact feedback: the adversary."""
+    if not enumerable(game):
+        raise ValueError("the worst equilibrium needs an enumerable game")
     profiles = all_profiles(game.n_robots, game.n_targets)
     nash = nash_mask(marginal_contributions(game, profiles), game.n_targets)
     candidates = profiles[nash]
@@ -310,7 +451,7 @@ class PatrolRun:
     information: (K+1, M, 2, 2), the prior at t = 0 and then each epoch's posterior; prior:
     (K, M, 2, 2), each epoch game's prior, the last posterior carried to the epoch (the same
     for static targets); gain, optimum: (K,), the committed assignment's and the best
-    assignment's value in each epoch game.
+    assignment's value in each epoch game, the best found for games too large to enumerate.
     """
 
     epoch: float
@@ -378,14 +519,17 @@ def run_patrol(
         history, assignment = decide(game, previous, rng)
         mask = one_hot(assignment, patrol.n_targets)
         info = prior + np.einsum("ij,ijkl->jkl", mask, game.information)
-        profiles = all_profiles(game.n_robots, game.n_targets)
         histories.append(history)
         assignments.append(assignment)
         dwells.append(patrol.dwell(k, heading)[np.arange(patrol.n_robots), assignment])
         infos.append(info)
         priors.append(prior)
         gains.append(float(team_gain(game, assignment)))
-        optima.append(float(team_gain(game, profiles).max()))
+        if enumerable(game):
+            profiles = all_profiles(game.n_robots, game.n_targets)
+            optima.append(float(team_gain(game, profiles).max()))
+        else:
+            optima.append(float(team_gain(game, best_assignment(game))))
         heading = patrol.heading_after(k, assignment)
         previous = assignment
     return PatrolRun(
