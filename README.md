@@ -7,6 +7,6 @@ Robots at fixed positions each choose one target to observe with a range sensor.
 ## Layout
 
 - `SCOPE.md`: locked scope and effort budget
-- `PLAN.md`: four-day plan, figure list, risks
+- `PLAN.md`: phased plan, figure list, risks
 - `proposal/proposal.md`: research proposal
 - `local_data/`: local-only files, never committed
