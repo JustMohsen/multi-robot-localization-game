@@ -2,31 +2,29 @@
 
 A potential game for multi-robot target localization.
 
-Robots at fixed positions each choose one target to observe with a range sensor. The team scores an assignment by its weighted log-det information gain on the targets' positions. Rewarding each robot with its marginal contribution makes this an exact potential game. The project asks how viewing geometry shapes the efficiency of its equilibria, and whether payoff-based learners can find efficient assignments from limited feedback.
+Each robot picks one target to observe with a range sensor. The team scores an assignment by the weighted log-det information it adds about the targets' positions. Paying each robot its marginal contribution makes that score an exact potential. Viewing geometry then sets how good the equilibria are. Two range views of one target add exactly when they are orthogonal in the prior's metric, and the objective's total curvature measures how far a scene is from that. Every coarse correlated equilibrium earns at least 1/(1+c) of the optimum, and the bound is tight. Bad equilibria exist, but they are fragile under misalignment and shallow enough for payoff-based log-linear learning to leave within a few hundred rounds. Cheaper feedback costs more than geometry does. Telling each robot only how many teammates share its target blocks good assignments; telling it only its own measurement's value herds the team onto the heaviest target. On patrol, where the game repeats as the robots move, per-epoch equilibria compose to at least 1/(2+c) of a clairvoyant plan.
+
+![Patrol: five robots on arcs around a heavy target, exact feedback (blue) against own-observation feedback (aqua)](docs/v1_patrol.gif)
+
+*Five robots drive arcs centred on a heavy target, with two light targets to the west. Blue sight lines: the team with exact marginal-contribution rewards. Aqua: the team that sees only its own measurement's value, which herds onto the heavy target. Dashed lines mean the team is still negotiating. The sweeper's view turns across the herd's until the heavy target becomes worth watching from there.*
 
 ## Layout
 
-- `SCOPE.md`: locked scope and effort budget
-- `PLAN.md`: phased plan, figure list, risks
-- `src/looktogether/`: the game engine: scenes, sensing, objective, feedback models, equilibrium enumeration, closed forms
-- `tests/`: every number in the analysis, plus the properties the proofs rely on, checked on random scenes
+- `src/looktogether/`: the game engine: scenes, sensing, objective, feedback models, equilibrium enumeration, closed forms, learners, patrol, rendering
+- `tests/`: every number in the paper's analysis, plus the properties the proofs rely on, checked on random scenes
+- `experiments/`: one script per figure (`f1`–`f7`) and video (`v1`, `v2`), and `run_all.py`
 - `paper/`: LaTeX source of the paper
+- `SCOPE.md`, `PLAN.md`: scope and phased plan
 - `proposal/proposal.md`: research proposal
-- `local_data/`: local-only files, never committed
 
 ## Reproduce
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/). The videos and the GIF also need [ffmpeg](https://ffmpeg.org/), and the PDF needs [Tectonic](https://tectonic-typesetting.github.io/).
 
 ```
 uv sync
 uv run pytest
+uv run python experiments/run_all.py --gif --paper
 ```
 
-The tests reproduce every number stated in the paper's analysis section.
-
-Build the paper with [Tectonic](https://tectonic-typesetting.github.io/):
-
-```
-tectonic -X compile paper/main.tex --outdir paper/build
-```
+The tests check every number stated in the analysis. `run_all.py` rewrites the figures in `paper/figures`, writes the videos to `runs/videos`, converts the patrol video to `docs/v1_patrol.gif`, and builds `paper/build/main.pdf`. Every script seeds its own generators, so a rerun reproduces the committed figures. Pass `--figures-only` to skip the videos.
