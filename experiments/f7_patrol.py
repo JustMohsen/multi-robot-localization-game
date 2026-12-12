@@ -38,6 +38,8 @@ MODELS = {
     Feedback.COUNT_ONLY: ("count only", style.ORANGE),
     Feedback.OWN_ONLY: ("own only", style.AQUA),
 }
+TEXT_ONLY = {Feedback.STRENGTH_SUM: "strength sum"}
+"""Feedback models run and reported in the text but not drawn."""
 TARGETS = ("heavy", "north", "south")
 SWEEPER = 3
 
@@ -86,7 +88,7 @@ def main() -> None:
     curv = epoch_curvature(reference)
 
     runs: dict[Feedback, list[PatrolRun]] = {}
-    for f in MODELS:
+    for f in [*MODELS, *TEXT_ONLY]:
         negotiate = Negotiation(feedback=f, rounds=ROUNDS, window=WINDOW)
         runs[f] = [
             run_patrol(patrol, negotiate, EPOCHS, np.random.default_rng([SEED, s]), start=naive)
@@ -150,7 +152,7 @@ def main() -> None:
 
     style.save(fig, ROOT, "f7_patrol")
 
-    final = {f: np.array([r.ellipse_area()[-1] for r in runs[f]]).mean(axis=0) for f in MODELS}
+    final = {f: np.array([r.ellipse_area()[-1] for r in runs[f]]).mean(axis=0) for f in runs}
     print(f"epoch curvature along the myopic run: {np.round(curv[[0, 1, 2, 5, 10, 24]], 2)}")
     print(
         f"myopic reference: info {reference.team_information[-1]:.2f} nats, "
@@ -161,13 +163,14 @@ def main() -> None:
     print(f"  adds at heavy {np.round(sweep[:, 0], 2)}")
     print(f"  adds at light {np.round(sweep[:, 1], 2)}")
     print(f"  view off the heavy target's long axis {np.round(sweep[:, 2]).astype(int)}")
-    for f, (name, _) in MODELS.items():
+    names = {f: name for f, (name, _) in MODELS.items()} | TEXT_ONLY
+    for f, name in names.items():
         ratio = np.array([r.team_information[1:] / reference.team_information[1:] for r in runs[f]])
         share = np.array([r.gain / r.optimum for r in runs[f]])
         dwell = np.mean([r.dwell.mean() for r in runs[f]])
         first = runs[f][0].assignment[0]
         print(
-            f"{name:11s} info/ref @ epochs 1,2,5,10,25 {np.round(ratio.mean(0)[[0, 1, 4, 9, 24]], 3)}"
+            f"{name:12s} info/ref @ epochs 1,2,5,10,25 {np.round(ratio.mean(0)[[0, 1, 4, 9, 24]], 3)}"
             f" | epoch share @0,1,2 {np.round(share.mean(0)[:3], 3)} mean {share.mean():.3f}"
             f" | final areas {np.round(final[f], 3)} | dwell {dwell:.2f} | first {first}"
             f" | on heavy @0..7 {np.round(np.mean([on_heavy(r) for r in runs[f]], axis=0)[:8], 1)}"

@@ -8,7 +8,7 @@ import numpy as np
 import numpy.typing as npt
 
 from looktogether.equilibria import enumerate_game
-from looktogether.feedback import Feedback
+from looktogether.feedback import Feedback, aligned_curvature, aligned_gain
 from looktogether.objective import curvature
 from looktogether.scene import RangeSensor, SensingGame, random_scene
 
@@ -44,13 +44,17 @@ def sample_games(
 def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
     """Per-scene statistics: shape, curvature, SNR, and equilibrium shares under each feedback.
 
-    Shares are equilibrium team scores divided by the optimum, all scored by the true G.
+    Shares are equilibrium team scores divided by the optimum, all scored by the true G. The
+    aligned surrogate's curvature and its best share of the optimum, rho = max G^ / max G, set
+    the strength-sum guarantee rho / (1 + c^).
     """
     rows: dict[str, list[float]] = {
         "n_robots": [],
         "n_targets": [],
         "curvature": [],
         "alpha_median": [],
+        "aligned_curvature": [],
+        "aligned_rho": [],
     }
     for feedback in Feedback:
         rows[f"worst_{feedback}"] = []
@@ -61,11 +65,16 @@ def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
         rows["n_targets"].append(game.n_targets)
         rows["curvature"].append(curvature(game))
         rows["alpha_median"].append(float(np.median(game.alpha)))
-        for feedback in Feedback:
-            result = enumerate_game(game, feedback)
+        rows["aligned_curvature"].append(aligned_curvature(game))
+        results = {feedback: enumerate_game(game, feedback) for feedback in Feedback}
+        for feedback, result in results.items():
             rows[f"worst_{feedback}"].append(result.worst_nash_ratio)
             rows[f"best_{feedback}"].append(result.best_nash_ratio)
             rows[f"n_nash_{feedback}"].append(float(result.is_nash.sum()))
+        exact = results[Feedback.EXACT]
+        rows["aligned_rho"].append(
+            float(aligned_gain(game, exact.profiles).max()) / exact.optimal_gain
+        )
     return {key: np.asarray(value, dtype=float) for key, value in rows.items()}
 
 

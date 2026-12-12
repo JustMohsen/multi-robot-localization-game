@@ -7,6 +7,9 @@
     negotiation stopped at round t.
 
 Committed profile: the joint profile played most over the last WINDOW rounds.
+
+Both learners also run under strength-sum feedback on the scenes of (c), from a separate random
+stream so the figure's runs are unchanged; those results are printed for the text.
 """
 
 from __future__ import annotations
@@ -20,8 +23,8 @@ from matplotlib.lines import Line2D
 
 from looktogether import style, theory
 from looktogether.ensemble import SHAPES, sample_games
-from looktogether.equilibria import nash_mask
-from looktogether.feedback import Feedback
+from looktogether.equilibria import all_profiles, nash_mask
+from looktogether.feedback import Feedback, aligned_gain
 from looktogether.learners import (
     GameTable,
     Learner,
@@ -166,6 +169,32 @@ def scenes_panel(ax: Axes, rng: np.random.Generator) -> dict[str, np.ndarray]:
     return out
 
 
+def strength_sum_scenes(rng: np.random.Generator) -> dict[str, np.ndarray]:
+    """Panel (c)'s scenes under strength-sum feedback: final committed shares, for the text.
+
+    Log-linear learning selects the maximizer of the aligned surrogate G^, the potential of this
+    feedback; its true share is reported as "surrogate optimum".
+    """
+    games = scene_games()
+    parts: dict[str, list[np.ndarray]] = {}
+    last = np.array([SCENE_ROUNDS])
+    for shape in SHAPES:
+        group = [g for g in games if (g.n_robots, g.n_targets) == shape]
+        table = GameTable.build(group, Feedback.STRENGTH_SUM)
+        nash = np.stack([nash_mask(table.reward[s], table.n_targets) for s in range(table.n_games)])
+        parts.setdefault("worst equilibrium", []).append(
+            np.where(nash, table.share, np.inf).min(axis=1)
+        )
+        surrogate = np.stack([aligned_gain(g, all_profiles(*shape)) for g in group])
+        parts.setdefault("surrogate optimum", []).append(
+            table.share[np.arange(table.n_games), surrogate.argmax(axis=1)]
+        )
+        for name, (learner, _) in LEARNERS.items():
+            history = learn(table, learner, SCENE_ROUNDS, SCENE_RUNS, rng)
+            parts.setdefault(name, []).append(committed_share(table, history, last)[0].ravel())
+    return {key: np.concatenate(value) for key, value in parts.items()}
+
+
 def legend(fig: Figure) -> None:
     handles = [Line2D([], [], color=color, label=name) for name, (_, color) in LEARNERS.items()] + [
         Line2D([], [], color=style.INK_SECONDARY, linestyle=dash, label=str(f).replace("_", "-"))
@@ -221,6 +250,12 @@ def main() -> None:
             line += f" | mean@{at[[0, 4, 8, 12]].tolist()} {np.round(mean[[0, 4, 8, 12]], 3)}"
             line += f" within 1% of final by round {settle}"
         print(line)
+    print("random scenes under strength-sum feedback, committed share at the last round:")
+    for key, value in strength_sum_scenes(np.random.default_rng([SEED, 4])).items():
+        print(
+            f"  {key:36s} mean {value.mean():.3f} p5 {np.quantile(value, 0.05):.3f} "
+            f"min {value.min():.3f} below 0.99 {np.mean(value < 0.99):.2f}"
+        )
 
 
 if __name__ == "__main__":

@@ -156,6 +156,8 @@ def test_line_scene_realizes_swapped_scene() -> None:
         (Feedback.COUNT_ONLY, PERPENDICULAR, 3 * np.log(10) / (2 * np.log(100))),
         (Feedback.OWN_ONLY, ALIGNED, 2 * np.log(19) / (3 * np.log(10))),
         (Feedback.OWN_ONLY, PERPENDICULAR, 1.0),
+        (Feedback.STRENGTH_SUM, ALIGNED, 1.0),
+        (Feedback.STRENGTH_SUM, PERPENDICULAR, 3 * np.log(10) / (2 * np.log(100))),
     ],
 )
 def test_feedback_table(feedback: Feedback, angle: float, share: float) -> None:

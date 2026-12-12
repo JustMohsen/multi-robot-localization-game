@@ -13,7 +13,9 @@ def test_ensemble_statistics_are_consistent() -> None:
     stats = summarize(games)
     assert len(stats["curvature"]) == 4
     assert np.all(stats["worst_exact"] >= theory.curvature_bound(stats["curvature"]) - 1e-9)
-    for feedback in ("exact", "count_only", "own_only"):
+    strength_sum_bound = stats["aligned_rho"] / (1 + stats["aligned_curvature"])
+    assert np.all(stats["worst_strength_sum"] >= strength_sum_bound - 1e-9)
+    for feedback in ("exact", "count_only", "own_only", "strength_sum"):
         assert np.all(stats[f"worst_{feedback}"] <= stats[f"best_{feedback}"] + 1e-12)
         assert np.all(stats[f"best_{feedback}"] <= 1.0 + 1e-12)
         assert np.all(stats[f"n_nash_{feedback}"] >= 1)
