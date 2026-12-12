@@ -17,7 +17,7 @@ Seven phases against the locked scope in [SCOPE.md](SCOPE.md), inside the four-d
 | F5 | Learning curves: 2 learners × 2 feedback models, swapped and random scenes | 4 |
 | F6 | Feedback comparison table and own-observation collapse vs $N$ | 3 |
 | F7 | Patrol: team information over time, per-epoch share against $1/(1+c_k)$, herding, by feedback model | 5 |
-| V1 | Two-panel patrol video, exact vs own-observation feedback, 8 epochs (locked) | 6 |
+| V1 | Patrol video, exact and own-observation feedback on one map, 8 epochs (locked) | 6 |
 | V2 | Static swapped-equilibrium clip: 2 learners × 2 feedback models | 6 |
 
 ## Layout
@@ -127,7 +127,7 @@ Robots drive fixed paths and replay the game at every decision epoch.
 - Tests:
   - zero-length paths with zero slew reproduce the static game;
   - target information never decreases.
-- Showcase scenario, designed so herding is visible: one high-value target that several robots see from similar angles.
+- Showcase scenario: every robot drives an arc centred on one high-value target. A herd sees it from similar angles, so herding is visible; a sweeper's view turns across theirs, so the target becomes worth its watching and then stops being worth it.
 - F7: team information over time, each epoch's share against its curvature bound, and herding, all three feedback models; final ellipse areas in the text.
 - Whole-run guarantee without slew: per-epoch equilibria compose to $1/(2+c)$ of the clairvoyant plan (locally greedy, Fisher, Nemhauser and Wolsey 1978).
 - Paper: patrol section.
@@ -137,7 +137,7 @@ Robots drive fixed paths and replay the game at every decision epoch.
 
 - `render.py`: scene maps and animations.
 - F1: scene maps for the two-robot example. Every view drawn is 10 m long, so the optima score as in the example's table.
-- V1: the two-panel patrol video of F7's herding patrol. Negotiation shows as flickering dashed lines, committed looks as solid lines, ellipses shrink, and each team's information over the myopic reference's runs underneath.
+- V1: one map of F7's patrol carrying both teams, exact and own-only, each in its color. Negotiation shows as flickering dashed lines, committed looks as solid lines, ellipses shrink; beside the map run each team's information over the myopic reference's and its count on the heavy target.
   - 8 epochs, which cover herding and its correction. A 25-epoch cut waits on extending the scope to moving targets.
 - V2: escaping the swapped equilibrium, both learners under exact and count-only feedback, each panel the run with the median escape time.
 - MP4 through ffmpeg, GIF fallback.

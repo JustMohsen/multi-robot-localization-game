@@ -30,9 +30,23 @@ from looktogether.patrol import CHI2_95, Patrol, PatrolRun
 
 FloatArray = npt.NDArray[np.float64]
 
-ROBOT_MARKER = {"marker": "^", "markersize": 7, "color": style.INK, "linestyle": "none"}
-TARGET_MARKER = {"marker": "X", "markersize": 7, "color": style.INK, "linestyle": "none"}
-PRIOR_EDGE = {"edgecolor": style.INK_SECONDARY, "linestyle": (0, (3, 2)), "linewidth": 0.8}
+ROBOT_MARKER: dict[str, Any] = {
+    "marker": "^",
+    "markersize": 7,
+    "color": style.INK,
+    "linestyle": "none",
+}
+TARGET_MARKER: dict[str, Any] = {
+    "marker": "X",
+    "markersize": 7,
+    "color": style.INK,
+    "linestyle": "none",
+}
+PRIOR_EDGE: dict[str, Any] = {
+    "edgecolor": style.INK_SECONDARY,
+    "linestyle": (0, (3, 2)),
+    "linewidth": 0.8,
+}
 
 
 def ellipse_points(
@@ -161,24 +175,22 @@ def patrol_frames(
     return frames
 
 
-class PatrolPanel:
-    """One team on one map: paths, robots, lines of sight, prior and current ellipses.
+class PatrolMap:
+    """The scene every team shares: paths, targets with their prior ellipses, and the robots.
 
-    Lines of sight are dashed while the team negotiates and solid once it commits. Each target
-    is labelled with its name, weight, and how many robots look at it.
+    `names` labels the targets; `tags` labels robots by index, and the tags follow them.
     """
 
     def __init__(
         self,
         ax: Axes,
         patrol: Patrol,
-        run: PatrolRun,
-        color: str,
         names: Sequence[str],
         magnify: float = 1.0,
         fontsize: float = 10,
+        tags: dict[int, str] | None = None,
     ) -> None:
-        self.patrol, self.run, self.names, self.magnify = patrol, run, tuple(names), magnify
+        self.ax, self.patrol, self.magnify, self.fontsize = ax, patrol, magnify, fontsize
         self.targets = patrol.target_positions
         prior = np.linalg.inv(patrol.prior_information)
         for robot in patrol.robots:
@@ -188,53 +200,110 @@ class PatrolPanel:
             ax.plot(*vertices.T, color=style.AXIS, linewidth=1.0, zorder=1)
         for j, center in enumerate(self.targets):
             ellipse_patch(ax, prior[j], center, magnify, fill=False, zorder=2, **PRIOR_EDGE)
+        ax.plot(*self.targets.T, zorder=6, **TARGET_MARKER)
+        self.robots = ax.plot([], [], zorder=7, **ROBOT_MARKER)[0]
+        for (x, y), name in zip(self.targets, names, strict=True):
+            ax.annotate(
+                name,
+                (x, y),
+                xytext=(10, 6),
+                textcoords="offset points",
+                fontsize=fontsize,
+                color=style.INK,
+                zorder=8,
+            )
+        self.tags = {
+            i: ax.annotate(
+                text,
+                (0.0, 0.0),
+                xytext=(0, 9),
+                textcoords="offset points",
+                ha="center",
+                fontsize=fontsize - 1,
+                color=style.INK_SECONDARY,
+                zorder=8,
+            )
+            for i, text in (tags or {}).items()
+        }
+
+    def update(self, time: float) -> FloatArray:
+        """Move the robots to `time`; returns their (N, 2) positions."""
+        position = self.patrol.positions(time)
+        self.robots.set_data(position[:, 0], position[:, 1])
+        for i, tag in self.tags.items():
+            tag.xy = (float(position[i, 0]), float(position[i, 1]))
+        return position
+
+
+class TeamLayer:
+    """One team on a PatrolMap: its lines of sight, its posterior ellipses, and how many of its
+    robots look at each target.
+
+    Lines of sight are dashed while the team negotiates and solid once it commits. `offset`
+    shifts them sideways, in metres, so two teams' lines to one target stay apart. `row` places
+    the team's counts under each target's name.
+    """
+
+    def __init__(
+        self,
+        scene: PatrolMap,
+        run: PatrolRun,
+        color: str,
+        name: str,
+        row: int = 0,
+        offset: float = 0.0,
+    ) -> None:
+        self.scene, self.run, self.name, self.offset = scene, run, name, offset
+        ax, targets = scene.ax, scene.targets
+        prior = np.linalg.inv(scene.patrol.prior_information)
         self.ellipses = [
             ellipse_patch(
                 ax,
                 prior[j],
                 center,
-                magnify,
+                scene.magnify,
                 facecolor=color,
                 edgecolor=color,
-                alpha=0.25,
-                linewidth=1.2,
+                alpha=0.22,
+                linewidth=1.4,
                 zorder=3,
             )
-            for j, center in enumerate(self.targets)
+            for j, center in enumerate(targets)
         ]
         self.sight = [
-            ax.plot([], [], color=color, linewidth=1.6, zorder=4)[0] for _ in patrol.robots
+            ax.plot([], [], color=color, linewidth=1.6, zorder=4)[0] for _ in scene.patrol.robots
         ]
-        ax.plot(*self.targets.T, zorder=5, **TARGET_MARKER)  # type: ignore[arg-type]
-        self.robots = ax.plot([], [], zorder=6, **ROBOT_MARKER)[0]  # type: ignore[arg-type]
-        self.labels = [
-            ax.text(
-                x + 2.5,
-                y,
+        self.counts = [
+            ax.annotate(
                 "",
-                fontsize=fontsize,
+                (x, y),
+                xytext=(10, -6 - 1.25 * scene.fontsize * row),
+                textcoords="offset points",
+                fontsize=scene.fontsize,
                 color=style.INK,
-                va="center",
-                zorder=7,
+                zorder=8,
             )
-            for x, y in self.targets
+            for x, y in targets
         ]
 
-    def update(self, frame: Frame) -> None:
-        position = self.patrol.positions(frame.time)
+    def update(self, frame: Frame, position: FloatArray) -> None:
+        """Draw the team at `frame`, with the robots at `position` (N, 2)."""
         dash: LineStyleType
         if frame.round is None:
             assignment, dash = self.run.assignment[frame.epoch], "-"
         else:
             assignment, dash = self.run.negotiation[frame.epoch][frame.round], (0, (3, 2))
         for line, start, target in zip(self.sight, position, assignment, strict=True):
-            end = self.targets[target]
-            line.set_data([start[0], end[0]], [start[1], end[1]])
+            end = self.scene.targets[target]
+            along = (end - start) / np.linalg.norm(end - start)
+            shift = self.offset * np.array([-along[1], along[0]])
+            line.set_data(
+                [start[0] + shift[0], end[0] + shift[0]], [start[1] + shift[1], end[1] + shift[1]]
+            )
             line.set_linestyle(dash)
-        self.robots.set_data(position[:, 0], position[:, 1])
         covariance = np.linalg.inv(information_at(self.run, frame.time))
-        for patch, cov, center in zip(self.ellipses, covariance, self.targets, strict=True):
-            patch.set_xy(ellipse_points(cov, center, self.magnify))
-        count = np.bincount(assignment, minlength=self.patrol.n_targets)
-        for text, name, n in zip(self.labels, self.names, count, strict=True):
-            text.set_text(f"{name}\n{n} robot{'s' if n != 1 else ''}")
+        for patch, cov, center in zip(self.ellipses, covariance, self.scene.targets, strict=True):
+            patch.set_xy(ellipse_points(cov, center, self.scene.magnify))
+        count = np.bincount(assignment, minlength=self.scene.patrol.n_targets)
+        for text, n in zip(self.counts, count, strict=True):
+            text.set_text(f"{self.name}: {n} robot{'s' if n != 1 else ''}")

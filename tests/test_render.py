@@ -71,25 +71,31 @@ def test_frames_cover_every_epoch_and_round():
     assert frames[-1].time == pytest.approx(18.0)
 
 
-def test_panel_follows_negotiation_then_commitment(short_run):
+def test_team_layer_follows_negotiation_then_commitment(short_run):
     style.apply()
     patrol = herding_patrol()
     fig, ax = style.plt.subplots()
-    panel = render.PatrolPanel(ax, patrol, short_run, style.BLUE, ("h", "n", "s"))
+    scene = render.PatrolMap(ax, patrol, ("h", "n", "s"), tags={3: "sweeper"})
+    layer = render.TeamLayer(scene, short_run, style.BLUE, "exact", offset=0.5)
     targets = patrol.target_positions
 
-    panel.update(render.Frame(epoch=1, time=6.0, round=5))
-    proposed = short_run.negotiation[1][5]
-    for line, target in zip(panel.sight, proposed, strict=True):
-        assert line.get_xydata()[1] == pytest.approx(targets[target])
+    frame = render.Frame(epoch=1, time=6.0, round=5)
+    position = scene.update(frame.time)
+    assert scene.tags[3].xy == pytest.approx(position[3])
+    layer.update(frame, position)
+    for line, start, target in zip(layer.sight, position, short_run.negotiation[1][5], strict=True):
+        drawn = line.get_xydata()
+        assert np.linalg.norm(drawn[1] - targets[target]) == pytest.approx(0.5)
+        assert np.linalg.norm(drawn[0] - start) == pytest.approx(0.5)
         assert line.get_linestyle() == "--"
 
-    panel.update(render.Frame(epoch=1, time=9.0, round=None))
-    for line, target in zip(panel.sight, short_run.assignment[1], strict=True):
-        assert line.get_xydata()[1] == pytest.approx(targets[target])
+    frame = render.Frame(epoch=1, time=9.0, round=None)
+    layer.update(frame, scene.update(frame.time))
+    for line, target in zip(layer.sight, short_run.assignment[1], strict=True):
+        assert np.linalg.norm(line.get_xydata()[1] - targets[target]) == pytest.approx(0.5)
         assert line.get_linestyle() == "-"
-    count = np.bincount(short_run.assignment[1], minlength=3)
-    assert panel.labels[0].get_text().endswith(f"{count[0]} robot{'s' if count[0] != 1 else ''}")
+    n = np.bincount(short_run.assignment[1], minlength=3)[0]
+    assert layer.counts[0].get_text() == f"exact: {n} robot{'s' if n != 1 else ''}"
     style.plt.close(fig)
 
 
