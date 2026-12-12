@@ -16,7 +16,7 @@ though. Information gain is submodular, so every equilibrium earns at least half
 optimum~\cite{vetta2002}, and that is all the general theory promises.
 
 This paper asks what the geometry of sensing adds to that promise, for robots that localize
-static targets with range sensors. Our contributions are the following.
+targets with range sensors. Our contributions are the following.
 \begin{itemize}
   \item \emph{Geometry.} Two range views of a target add their information exactly when they
     are orthogonal in the metric of its prior, and otherwise fall short (\cref{lem:pair}):
@@ -26,8 +26,8 @@ static targets with range sensors. Our contributions are the following.
   \item \emph{Efficiency.} Geometry sets the total curvature $c$ of the objective, and every
     coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum
     (\cref{thm:curvature}). The bound is tight for aligned range sensors at every
-    $c\in(0,1)$ (\cref{thm:tight}), but the tight equilibria survive only a narrow window of
-    misalignment (\cref{prop:swap}), and on random scenes the worst equilibrium sits far above
+    $c\in(0,1)$ (\cref{thm:tight}), but the tight equilibria need unequal robots
+    (\cref{prop:identical}) and survive only a narrow window of misalignment (\cref{prop:swap}), and on random scenes the worst equilibrium sits far above
     the bound (\cref{sec:numerics}).
   \item \emph{Feedback.} Two cheaper rewards tell a robot only how many teammates share its
     target, or nothing about them. Both lose the guarantee: the first can block the optimum
@@ -35,7 +35,8 @@ static targets with range sensors. Our contributions are the following.
     random scenes the count-only reward is the worse of the two. Sending the co-observers'
     summed strength instead, still one number per target, restores a potential and a guarantee
     of a quarter of the optimum (\cref{thm:strength}), and recovers two thirds of count-only's
-    loss.
+    loss. Paid by equal shares instead, the count-only reward guarantees a tight $1/N$
+    (\cref{prop:equal-shares}) and beats summed strengths on random scenes.
   \item \emph{Learning.} Equilibria near the bound are shallow (\cref{prop:shallow}), so
     payoff-based learners escape them. Under exact feedback both learners we test leave the
     worst equilibrium of the swapped scene for its optimum; under count-only feedback its
@@ -44,10 +45,22 @@ static targets with range sensors. Our contributions are the following.
     and without sensor slew the epochs compose: per-epoch equilibria earn at least
     $1/(2+c)$ of the best plan fixed in advance (\cref{prop:composition}). In simulation a
     target becomes worth watching when a robot's view turns into a direction the team has not
-    yet seen (\cref{sec:patrol}).
+    yet seen (\cref{sec:patrol}). For moving targets the same holds for information about
+    their trajectories (\cref{cor:moving}), and the gap between feedback models persists.
+  \item \emph{Prediction.} An iterated extended Kalman filter on simulated ranges realizes the
+    predicted information while each prior sags across the line of sight by less than about
+    half the range noise (\cref{sec:estimation}).
+  \item \emph{Uncertain positions.} When robots are unsure of where they are, the potential
+    survives, and while each position enters one range so does submodularity
+    (\cref{lem:one-range}). A position used twice makes ranges complementary. Every CCE then
+    earns $\gamma^2/(1+\gamma^2)$ of the optimum for a diminishing-returns ratio $\gamma$
+    (\cref{prop:dr}), and a stag hunt has equilibria as bad as one likes (\cref{prop:stag}),
+    which learning leaves only when both robots move at once. On random scenes the worst
+    equilibrium barely moves (\cref{sec:pose}).
 \end{itemize}
 
 \Cref{sec:related} places the work, \cref{sec:model} states the model, \cref{sec:analysis}
 proves the results, and \cref{sec:numerics,sec:learning,sec:patrol} test them by enumeration,
 learning and a patrol simulation. \Cref{sec:estimation} checks the predicted information against
-an estimator on simulated ranges. Every number in the paper is produced by tested code.
+an estimator on simulated ranges, and \cref{sec:pose} lets the robots be unsure of where they
+are. Every number in the paper is produced by tested code.

@@ -36,16 +36,19 @@ Robots that localize targets with range sensors must decide which target each on
 pose the decision as a game in which each robot is paid its marginal contribution to the team's
 log-determinant information gain, which makes the team objective an exact potential. Two range
 views of a target add their information exactly when they are orthogonal in the metric of its
-prior, and otherwise overlap; they never reinforce each other. This geometry sets the total
-curvature $c$ of the objective, and we prove that every coarse correlated equilibrium earns at
-least $1/(1+c)$ of the optimum. Two-robot scenes with aligned sensors attain the bound for every
-$c\in(0,1)$, but their bad equilibria vanish under a few degrees of misalignment, and they are
-shallow: payoff-based log-linear learning leaves them within a few hundred rounds. Cheaper
-feedback changes this. A robot told only how many teammates share its target can block the
-optimum, and on random scenes does worse than one that ignores its teammates, which herds. On
-robots that patrol fixed paths and replay the game every few seconds, the per-epoch bounds
-hold throughout and, without sensor slew, compose over the run: per-epoch equilibria earn at
-least $1/(2+c)$ of the best plan fixed in advance.
+prior, and otherwise overlap. This geometry sets the total curvature $c$ of the objective, and
+we prove that every coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum.
+Aligned two-robot scenes attain the bound for every $c\in(0,1)$, but their bad equilibria vanish
+under a few degrees of misalignment and are shallow enough that log-linear learning leaves them
+within a few hundred rounds. Cheaper feedback changes this. A robot told only how many teammates
+share its target can block the optimum, and on random scenes does worse than one that ignores
+its teammates; telling it their summed strength restores a guarantee of a quarter of the
+optimum. On patrol without sensor slew, per-epoch equilibria earn at least $1/(2+c)$ of the best
+plan fixed in advance, also for moving targets once the run is scored by information about
+their trajectories. When robots are unsure of their own positions, a position used twice makes
+ranges complementary: the potential survives, the guarantee degrades with a diminishing-returns
+ratio, and coordination failures as bad as one likes exist, though random scenes barely show
+them.
 \end{abstract}
 
 \input{sections/introduction}

@@ -10,6 +10,20 @@ covariance. \Cref{prop:potential} needs nothing of $G$, so the marginal contribu
 $G$ an exact potential, equilibria exist, and log-linear learning still selects the optimum in
 the long run. What can fail is submodularity, and every guarantee built on it.
 
+% Placed here so it floats to the page with the stag hunt.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f11_pose.pdf}
+\caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
+solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
+(b)~$200$ random scenes per point, each played for a second epoch after every robot has ranged
+its target in the first epoch's optimum from a position uncertain by the given standard
+deviation; the leftmost point is $1\,$mm. (c)~Expected rounds for log-linear learning to reach
+the stag hunt's optimum from its bad equilibrium, from the learner's Markov chain solved
+exactly ($\tau=0.01$, $\omega=0.05$), against the estimate for robots that leave one at a time.}
+\label{fig:pose}
+\end{figure*}
+
 \begin{lemma}[One range per position]\label{lem:one-range}
 Let the robots' positions be independent a priori of each other and of the targets. Then on
 every assignment $G$ equals the objective of \cref{sec:model} with strengths
@@ -67,19 +81,6 @@ inequalities gives $(\gamma^{-1}+\gamma)\,\E\,G(S)\ge\gamma\,G(O)$.
 
 At $\gamma=1$ this is Vetta's half. It degrades gracefully, but nothing keeps $\gamma$ away from
 zero.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f11_pose.pdf}
-\caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
-solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
-(b)~$200$ random scenes per point, each played for a second epoch after every robot has ranged
-its target in the first epoch's optimum from a position uncertain by the given standard
-deviation; the leftmost point is $1\,$mm. (c)~Expected rounds for log-linear learning to reach
-the stag hunt's optimum from its bad equilibrium, from the learner's Markov chain solved
-exactly ($\tau=0.01$, $\omega=0.05$), against the estimate for robots that leave one at a time.}
-\label{fig:pose}
-\end{figure*}
 
 \begin{proposition}[Stag hunt]\label{prop:stag}
 For every $\varepsilon>0$ there is a scene with two robots, each choosing between two targets,
