@@ -38,7 +38,7 @@ paper/            LaTeX source; paper/figures/ holds the final figures
 tests/
 ```
 
-Tooling follows the sibling project: uv with Python 3.12, ruff, pytest, pydantic. numpy and matplotlib do the work; ffmpeg (installed) writes MP4; LaTeX builds the paper (see Risks: the local MiKTeX engines currently crash).
+Tooling follows the sibling project: uv with Python 3.12, ruff, pytest, pydantic. numpy and matplotlib do the work; ffmpeg (installed) writes MP4; Tectonic builds the paper (`tectonic -X compile paper/main.tex --outdir paper/build`); MiKTeX does not run on this machine.
 
 ## Phases at a glance
 
@@ -160,7 +160,6 @@ Only if Phases 1–4 finish under budget, and never at the expense of V1: utilit
 | Herding doesn't show clearly in the patrol scene | Tune geometry and weights; the static swapped clip carries the message regardless |
 | MP4 export fails | GIF through Pillow |
 | Writing piles up at the end | Each phase drafts its own paper section |
-| Every MiKTeX engine on this machine crashes at startup (MiKTeX 23.10) | Lint the LaTeX source meanwhile; update or reinstall MiKTeX, or switch to Tectonic, before Phase 7 |
 
 ## Papers
 

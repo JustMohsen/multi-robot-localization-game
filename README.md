@@ -24,3 +24,9 @@ uv run pytest
 ```
 
 The tests reproduce every number stated in the paper's analysis section.
+
+Build the paper with [Tectonic](https://tectonic-typesetting.github.io/):
+
+```
+tectonic -X compile paper/main.tex --outdir paper/build
+```

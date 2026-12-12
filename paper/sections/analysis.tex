@@ -74,11 +74,11 @@ $\ln10=2.30$ alone at target~2; when they are perpendicular it adds $4.61$ at ta
 
 \begin{table}[t]
 \centering
-\caption{Team score of the two-robot example.}\label{tab:two-robot}
+\caption{Team score of the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
 \small
 \begin{tabular}{@{}lrr@{}}
   \toprule
-  Assignment & Aligned at target 1 & Perpendicular at target 1 \\
+  Assignment & Aligned & Perpendicular \\
   \midrule
   Both observe target 1 & $2\ln19=5.89$ & $2\ln100=9.21$ \\
   One robot per target & $3\ln10=6.91$ & $3\ln10=6.91$ \\
@@ -177,10 +177,10 @@ $U_i(\astar_i,a_{-i})=G(e_i\mid S\setminus e_i)\ge(1-c)G(\{e_i\})$. Adding the t
 and $\sum_{e\in S}G(\{e\})\ge G(S)$ by submodularity, which gives \eqref{eq:smooth}.
 
 For the consequence, $\sum_iU_i(a)\le G(a)$ by submodularity. If $\sigma$ is a CCE, then
-\[
-  \E[G(a)]\ge\sum_i\E[U_i(a)]\ge\sum_i\E[U_i(\astar_i,a_{-i})]\ge G(\astar)-c\,\E[G(a)].
-  \qedhere
-\]
+\begin{align*}
+  \E[G(a)]&\ge\sum_i\E[U_i(a)]\ge\sum_i\E[U_i(\astar_i,a_{-i})]\\
+  &\ge G(\astar)-c\,\E[G(a)].\qedhere
+\end{align*}
 \end{proof}
 % Q: test_rewards_never_exceed_team_gain, test_smoothness_inequality, test_every_equilibrium_meets_the_curvature_bound
 
@@ -337,12 +337,12 @@ are aligned.
 
 \begin{table}[t]
 \centering
-\caption{Equilibrium team score of the two-robot example under each feedback model, as a share
-of the optimum.}\label{tab:feedback}
+\caption{Equilibrium team score of the two-robot example under each feedback model, by the
+angle between the robots' views of target~1, with its share of the optimum.}\label{tab:feedback}
 \small
 \begin{tabular}{@{}lrr@{}}
   \toprule
-  Feedback & Aligned at target 1 & Perpendicular at target 1 \\
+  Feedback & Aligned & Perpendicular \\
   \midrule
   Exact & 6.91 (optimal) & 9.21 (optimal) \\
   Count only & 6.91 (optimal) & 6.91 (75\%) \\
