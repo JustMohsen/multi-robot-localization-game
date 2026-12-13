@@ -1,31 +1,30 @@
 \section{Discussion}\label{sec:discussion}
 
 \emph{Geometry.} Curvature sets the worst case and the bound is tight, but the scenes that reach
-it need exactly aligned views and unequal robots. Their bad equilibria vanish under a few degrees
-of misalignment, and learning leaves them within a few hundred rounds. With exact feedback,
-distributing the decision costs little, and the bound guards against adversarial geometry.
+it need perfectly aligned views and unequal robots. Their bad equilibria vanish when a view tilts
+by a few degrees, and learning escapes them in a few hundred rounds. With exact feedback,
+letting robots decide for themselves costs little; the bound guards against adversarial
+geometry.
 
-\emph{Feedback.} The exact cost needs only the information at the robot's target, which a fusion
-node per target can send back. Cheaper costs replace it with an assumption about teammates, and
-a wrong assumption hurts more than none. The teammates' summed strength repairs most of the loss,
-and equal shares repair more on average, with a weaker guarantee. What's left is direction, the
-other two numbers of the information matrix.
+\emph{Feedback.} The exact cost needs only the information at the robot's own target. The cheap
+versions replace it with a guess about the
+teammates, and a wrong guess hurts more than none. The teammates' total strength repairs most of
+the damage, and equal shares repair more on average, with a weaker guarantee. What's left is
+direction: the other two numbers of the information matrix.
 
-\emph{Limits and next steps.} Every patrol bound is per epoch, slew breaks the composition, and
-the predicted costs hold only while priors sag less than about half the range noise. Three
-directions follow. \emph{Costs that look ahead:} myopic play can't plan for views that open
-later, and a range to a landmark pays off only through the ranges a robot takes afterwards.
-Non-myopic planners~\cite{lee2018,atanasov2015} handle this centrally; a game version needs a
-state carried across epochs, as in state-based potential games~\cite{marden2012state}.
-\emph{Robots that range one another,} whose positions then correlate directly, so a robot's best
-target depends on how well its teammates know where they are. \emph{Sharing rules that know the
-geometry:} the Shapley value of each target's reduction reduces to equal shares for identical
-robots with aligned views, and whether it beats $1/(1+c)$ in general is open.
+\emph{Limits and next steps.} The patrol bounds hold per epoch, turning costs break them, and
+the predictions need small priors. Three directions follow.
+\emph{Costs that look ahead:} myopic robots can't plan for views that open later, or for a range
+to a landmark that only pays off through later ranges; planners do this
+centrally~\cite{lee2018,atanasov2015}, and a game version needs a state carried across epochs, as
+in state-based potential games~\cite{marden2012state}. \emph{Robots that range one another,} which
+ties their position errors together directly. \emph{Sharing rules that know the geometry,} such as
+the Shapley value of each target's reduction, which might beat $1/(1+c)$.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Known tools, put together, give a working setup. Charge each robot its marginal cost in the
-team's uncertainty, and log-linear learning with exact feedback finds near-optimal assignments,
-as curvature predicts and geometry makes easy. The cheaper feedback models fail in opposite
-directions, and the one that tells a robot more does worse. The same picture holds on patrol,
-with moving targets and with robots unsure of where they are.
+Known tools, put together, give a working setup. Charge each robot what it changes in the team's
+uncertainty, and a simple learning rule with exact feedback finds near-optimal assignments, since
+the bad cases geometry allows are rare and easy to escape. Cheap feedback is the real risk: the
+feedback that tells a robot more can do worse. The
+same picture holds on patrol, with moving targets, and with robots unsure of where they are.

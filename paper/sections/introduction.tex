@@ -1,44 +1,38 @@
 \section{Introduction}\label{sec:intro}
 
-Two robots have a clear view of a high-priority target. Should both watch it, or should one
-turn to a second target? A range measurement pins a target down along the line of sight. A
-second robot looking along the same line only sharpens that direction, while a robot looking
-from the side resolves the direction across it. So the right call depends on how much each view
-adds and on what the team gives up elsewhere.
+Picture two robots with a clear view of an important target. Should both watch it, or should
+one turn to a second target? A range sensor measures distance, so it pins a target down along
+the line of sight but says little about the direction across it. A second robot looking along
+the same line mostly repeats the first. A robot looking from the side fills in what the first
+one missed. So whether to double up depends on the angle between the views, and on what the team
+gives up elsewhere.
 
-A central planner could search all $M^N$ assignments of $N$ robots to $M$ targets. A
-distributed team lets each robot choose, and game theory already has the tool for that. Charge
-each robot its marginal cost, the change it causes in the team's cost, and the team cost becomes
-an exact potential: when a robot lowers its own cost, it lowers the team's by the same
-amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} built this game for
-information-gathering sensors. Its equilibria need not be optimal, but information gain is
-submodular, so every equilibrium achieves at least half the best cost
-reduction~\cite{vetta2002}.
+A central planner could try every assignment, but there are $M^N$ of them for $N$ robots and $M$
+targets, and it needs everyone's information in one place. A distributed team lets each robot
+choose for itself, and game theory has a standard recipe for making that work: charge each robot
+the change it causes in the team's cost. Then the team cost is a \emph{potential}: whenever a
+robot lowers its own cost, it lowers the team's by exactly the same
+amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} used this recipe for sensors
+that gather information. The catch is that robots can get stuck in an equilibrium that isn't the
+team's best plan. Because information has diminishing returns, the standard theory guarantees
+every equilibrium at least half of the best possible improvement~\cite{vetta2002}.
 
-This report doesn't add new machinery. We take these tools, set them up for robots that
-localize targets with range sensors, and work out what they give. The setup is simple enough
-that most questions have closed-form answers, and every number in the paper comes from tested
-code. Here is what we find.
+This report doesn't invent new machinery. We take these tools, set them up for robots that
+localize targets with range sensors, and work out what they say. Here is what we find.
 \begin{itemize}
-  \item \emph{Geometry sets the price.} Two views of a target add up exactly when they are
-    orthogonal in the metric of its prior, and otherwise overlap (\cref{lem:pair}). The overlap
-    sets the curvature $c$ of the problem, and the standard argument then gives every coarse
-    correlated equilibrium $1/(1+c)$ of the best cost reduction (\cref{thm:curvature}). Aligned scenes reach
-    the bound (\cref{thm:tight}), but their bad equilibria vanish under a few degrees of
-    misalignment, and random scenes sit far above it (\cref{sec:numerics}).
-  \item \emph{Feedback is where the loss is.} Telling a robot only how many teammates share its
-    target can block the optimum (\cref{prop:blocking}), and on random scenes it does worse than
-    telling it nothing about them. Sending the teammates' summed strength restores a guarantee
-    (\cref{thm:strength}), and sharing count-only costs equally does better still on
-    average (\cref{prop:equal-shares}).
-  \item \emph{Learning finds good equilibria.} Bad equilibria under exact feedback are shallow
-    (\cref{prop:shallow}), so log-linear learning leaves them within a few hundred rounds
-    (\cref{sec:learning}).
-  \item \emph{Extensions.} On patrol, per-epoch equilibria add up over the run, for moving
-    targets too (\cref{sec:patrol}). An iterated EKF realizes the predicted information while
-    priors stay small (\cref{sec:estimation}). Robots unsure of their own positions keep the
-    potential but can lose submodularity (\cref{sec:pose}).
+  \item \emph{Geometry sets the worst case.} Two views add up fully only when they are
+    perpendicular, in a sense that accounts for the prior, and otherwise overlap
+    (\cref{lem:pair}). How much views can overlap sets a number $c$, the curvature, and every
+    equilibrium gets at least $1/(1+c)$ of the best improvement (\cref{thm:curvature}). Some
+    scenes hit this bound exactly (\cref{thm:tight}), but tilting a view by a few degrees
+    removes their bad equilibria, and random scenes do far better (\cref{sec:numerics}).
+  \item \emph{Cheap feedback is where the loss is.} A robot told only how many teammates share
+    its target can get badly stuck (\cref{prop:blocking}), and on random scenes it does worse
+    than one told nothing about them. Telling it their combined strength instead fixes most of
+    this (\cref{thm:strength}).
+  \item \emph{Learning finds good plans.} Bad equilibria are shallow (\cref{prop:shallow}), so a
+    simple learning rule climbs out of them within a few hundred rounds (\cref{sec:learning}).
+  \item \emph{The picture holds beyond the basic game:} on patrol with moving targets
+    (\cref{sec:patrol}), against a real estimator (\cref{sec:estimation}), and with robots unsure
+    of where they are (\cref{sec:pose}).
 \end{itemize}
-
-\Cref{sec:background} lists the tools, \cref{sec:model} sets up the game, \cref{sec:analysis}
-works out what the theory gives, and the rest checks it by enumeration and simulation.

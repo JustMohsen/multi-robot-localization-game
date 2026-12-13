@@ -1,155 +1,98 @@
 \section{Patrol}\label{sec:patrol}
 
-On patrol the robots replay the game as they drive. Each robot follows its own fixed path at
-constant speed, and every $T$ seconds the team negotiates, commits and observes. Epoch $k$ plays
-the static game rebuilt at the epoch midpoint, with the posterior from earlier epochs as its
-prior. A sensor that pans through angle $\phi$ at rate $\kappa$ loses $\phi/\kappa$ seconds, so it
-observes for a fraction $f=1-\phi/(\kappa T)$ of the epoch, and at $r$ ranges per second
-$s_{ij}=rTf_{ij}/\sigma_{ij}^2$. Staying on a target costs no slew. Each epoch is still a
-potential game, so every bound of \cref{sec:analysis} holds within it.
+On patrol the robots replay the game as they drive. Each robot follows its own fixed path, and
+every $T$ seconds the team negotiates, commits and measures. Each round, an \emph{epoch}, is the
+static game rebuilt from where the robots are and what the team already knows. A sensor that has
+to turn toward a new target loses the turning time, so switching targets costs measurements.
+Each epoch is still a potential game, so every bound of \cref{sec:analysis} holds inside it. The
+robots negotiate with log-linear learning for $150$ rounds per epoch, starting from the last
+assignment, which is enough for $98.5\%$ of each epoch's optimum under exact feedback.
 % Q: test_zero_length_paths_without_slew_reproduce_the_static_game,
 %    test_staying_costs_no_slew_and_turning_costs_its_angle, test_information_never_decreases
-
-The robots negotiate with log-linear learning, as in \cref{fig:learning}, for $150$ rounds per
-epoch. Each negotiation starts from the last assignment and commits to the one played most in
-its last $50$ rounds. Warm starts make that enough for $98.5\%$ of each epoch's optimum under
-exact feedback.
 % Script: experiments/f7_patrol.py
 
+Good epochs add up to a good run, because each epoch's game scores only what it adds to what is
+already known.
+
 \begin{proposition}[Composition]\label{prop:composition}
-Let sensors pan instantly. If every epoch the team commits an assignment earning at least $\beta$
-of that epoch's optimum, then after any number of epochs the team has at least $\beta/(1+\beta)$
-of the information of the best plan fixed in advance. Per-epoch optima earn at least $\tfrac12$
-of that plan, and per-epoch equilibria at least $1/(2+c)$, with $c$ the largest curvature among
-the epoch games.
+Let sensors turn instantly. If every epoch the team commits an assignment that gets at least
+$\beta$ of that epoch's optimum, then the whole run gets at least $\beta/(1+\beta)$ of the
+information of the best plan fixed in advance. Per-epoch equilibria therefore get at least
+$1/(2+c)$, with $c$ the largest curvature among the epochs.
 \end{proposition}
 
-\begin{proof}
-Without slew an observation carries fixed information, and the run's gain $G$ is monotone and
-submodular in the set of observations. Let $S_k$ be epoch $k$'s committed observations,
-$S_{<k}=\bigcup_{l<k}S_l$, $S=\bigcup_kS_k$, and $O=\bigcup_kO_k$ the best plan. Epoch $k$'s
-game scores $X$ by $G(X\mid S_{<k})$, and $O_k$ is feasible in it, so
-\begin{align*}
-  G(O)&\le G(S)+\sum_kG(O_k\mid S)\le G(S)+\sum_kG(O_k\mid S_{<k})\\
-  &\le G(S)+\beta^{-1}\sum_kG(S_k\mid S_{<k})=(1+\beta^{-1})\,G(S).
-\end{align*}
-For equilibria, \cref{thm:curvature} gives $\beta=1/(1+c)$.
+\begin{proof}[Idea]
+Without turning costs the run's information is submodular in the observations
+(\cref{lem:submodular}), and the locally greedy argument of~\cite{fisher1978} applies with each
+epoch a block: what the best plan adds on top of the team's run is at most $1/\beta$ times what the
+team added, epoch by epoch. \Cref{thm:curvature} gives $\beta=1/(1+c)$.
 \end{proof}
 % Q: test_per_epoch_play_composes_over_the_run
-
-This is the locally greedy bound of~\cite{fisher1978} with each epoch a block, so any run of
-per-epoch equilibria earns at least a third of the best fixed plan. Slew falls outside it,
-because it makes an observation's value depend on what the robot watched before.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
 \caption{The arc patrol under three feedback models, $25$ epochs of $6\,$s, mean of $20$ runs.
-(a)~Team information relative to the myopic reference, which commits each epoch's optimum;
-bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own optimum,
-against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots on the heavy
-target. Every run starts with each robot on its own best target, which puts all five on the
-heavy target.}
+(a)~Team information against the myopic reference, which commits each epoch's optimum; bands are
+the 10th to 90th percentiles. (b)~Each epoch's share of its own optimum, against the per-epoch
+bound $1/(1+c_k)$. (c)~Robots on the heavy target. Every run starts with each robot on its own
+best target, which puts all five on the heavy target.}
 \label{fig:patrol}
 \end{figure*}
 
 \subsection{A patrol whose views turn}\label{sec:arc-patrol}
 
-Every robot drives back and forth along an arc centred on a heavy target of weight $3$, so its
-range to it never changes but its view of it can turn. Three robots, the herd, patrol short arcs
-$16$ to $18\,$m west of the heavy target. A fourth patrols $22\,$m east of it, aligned with the
-herd modulo $\pi$. The fifth, the sweeper, starts among the herd $26\,$m out and sweeps $95^\circ$
-to due north and back, so its view turns from along the herd's line to across it. Two
-unit-weight targets sit $35\,$m away, at $(-30,\pm18)\,$m. Robots drive at $1.5\,$m/s, priors are
-$1\,$m isotropic, range noise is $0.3\,$m at $10\,$m, sensors take one range per second, $T=6\,$s,
-and sensors pan at $1\,$rad/s, so a half-turn costs $52\%$ of an epoch. Every run starts with each
-robot on its own best target, which puts all five on the heavy target.
+Five robots drive back and forth along arcs centred on a heavy target of weight $3$, so their
+distance to it never changes but their view of it can turn. Three of them, the herd, patrol short
+arcs $16$ to $18\,$m west of it, and a fourth patrols $22\,$m east, which counts as the same
+direction. The fifth, the sweeper, sweeps $95^\circ$ from among the herd to due north and back, so
+its view turns from along the herd's line to across it. Two light targets sit $35\,$m away.
+Priors are $1\,$m, range noise is $0.3\,$m at $10\,$m, $T=6\,$s, and sensors turn at $1\,$rad/s, so
+a half-turn costs half an epoch.
 % Q: test_sweeper_view_turns_across_the_herd, test_herding_patrol_starts_herded
 
-Each epoch's curvature tracks how aligned the views are: $0.94$ in the first epoch, $0.42$ once
-the sweeper has swung north, and $0.08$ at the end, when new views are weak against what the team
-already knows. In the first epoch the team commits $94\%$ of the epoch optimum under exact
-feedback, $84\%$ under count-only and $78\%$ under own-only, and over all $25$ epochs $98.5\%$,
+How much views overlap changes as the robots move: the curvature is $0.94$ in the first epoch,
+$0.42$ once the sweeper has swung north, and $0.08$ at the end, when new views add little to what
+the team knows. In the first epoch the team gets $94\%$ of the epoch's optimum under exact
+feedback, $84\%$ under count-only and $78\%$ under own-only; over all $25$ epochs, $98.5\%$,
 $96.0\%$ and $96.4\%$ (\cref{fig:patrol}). Exact feedback comes within $1\%$ of the myopic
-reference after $8$ epochs, while count-only and own-only end $1.0\%$ short after $25$. Strength
-sums sit between: $90\%$ in the first epoch, $97.7\%$ on average, and $0.7\%$ short at the end.
+reference after $8$ epochs, while the cheap models end $1\%$ short after $25$.
 
-The sweeper shows a target becoming worth watching. For three epochs the reference keeps it on a
-light target, because its view of the heavy target lines up with the herd's, and it would add
-only $0.85\,$nats there. By the fourth epoch its view has turned to $26^\circ$ from the heavy
-target's long axis, the direction the herd can't see, and the same target is worth $1.33\,$nats
-to it at an unchanged range. Exact feedback follows: it puts the sweeper on the heavy target in
-$80$ to $100\%$ of runs in epochs four to seven, and in at most $15\%$ before.
-
-Own-only feedback herds (\cref{fig:patrol}(c)). All five robots stay on the heavy target in the
-first epoch, which collapses its posterior along the herd's line, so in the second epoch the
-herd abandons it: $0.2$ robots stay on average, where the optimum keeps two. Own-only feedback
-learns about overlap only through the posterior, one epoch late, and keeps overshooting.
+The sweeper shows a target becoming worth watching. At first its view of the heavy target lines
+up with the herd's, and it would add only $0.85\,$nats there, so it watches a light target. By the
+fourth epoch its view has turned to $26^\circ$ from the direction the herd can't see, and the same
+target is worth $1.33\,$nats to it, at the same distance. Exact feedback follows this, sending the
+sweeper to the heavy target in $80$ to $100\%$ of runs in epochs four to seven, and in at most
+$15\%$ before. Own-only feedback piles up instead (\cref{fig:patrol}(c)): all five robots stay on
+the heavy target in the first epoch, which flattens its uncertainty along the herd's line, so in
+the second epoch the herd abandons it.
 % Script: experiments/f7_patrol.py
 
 \subsection{Moving targets}\label{sec:moving}
 
-Now let each target follow a known nominal path plus a random walk of diffusion $q$. Epoch $k$'s
-state is the target's position at the epoch midpoint, and between states the covariance grows by
-$qT\,I$. Each epoch's game is the static game with the carried-forward posterior as prior, so the
-per-epoch bounds still hold.
+Now let each target follow a known path plus a random walk, so its uncertainty grows every epoch,
+and carry the team's belief forward. Each epoch's game keeps its bounds, but scoring the whole run
+needs care. What the team knows at the end about where the targets are now loses diminishing
+returns~\cite{jawaid2015}. For a target known to $0.5\,$m one way and $5\,$m the other, two views
+with $0.2\,$m noise, $5^\circ$ either side of the well-known axis, tell the team $0.67\,$nats each
+about its position after a random-walk step of $1\,\mathrm{m}^2$, but $2.24$ together. The fair
+score is what the team knows about each target's whole trajectory: each epoch's gain in it is
+exactly what that epoch's game sees, the Kalman filter's prior playing the epoch's prior.
 % Q: test_still_targets_reproduce_the_static_patrol,
 %    test_covariance_grows_by_q_dt_between_epochs, test_targets_follow_their_nominal_paths
-
-Scoring a run by what the team knows at the end about the final positions doesn't work. Process
-noise erases what early epochs learned, and the score isn't submodular. Take a target known to
-$0.5\,$m along one axis and $5\,$m along the other, and two views $5^\circ$ either side of the
-well-known axis, each with noise $0.2\,$m. About the target's position after its covariance grows
-by $1\,\mathrm{m}^2$, they add $0.67\,$nats each and $2.24$ together, $69\%$ more than apart. Jawaid
-and Smith~\cite{jawaid2015} show that estimation-error metrics needn't be submodular; an isotropic
-random walk is enough.
 % Q: test_information_about_the_next_position_is_not_submodular
 
-The fair score is information about the trajectories. Stack target $j$'s states at $t=0$ and at
-every epoch midpoint into one vector, whose prior information $\Omega_j$ follows from the random
-walk. An observation by robot $i$ in epoch $k$ adds $s_{ij}E_k^\T u_{ij}u_{ij}^\T E_k$, where $E_k$
-picks out epoch $k$'s state, and the trajectory information $G_\xi$ is \eqref{eq:objective} with
-these matrices.
-
 \begin{corollary}[Moving targets]\label{cor:moving}
-Let $q>0$. Each epoch's game scores a set of observations by its gain in $G_\xi$ given the
-earlier epochs, so without slew \cref{prop:composition} holds with $G_\xi$ as the team
-information.
+With trajectory information as the team's score, \cref{prop:composition} holds for moving targets.
 \end{corollary}
-
-\begin{proof}
-Each observation adds a rank-one term, so $G_\xi$ is monotone and submodular as in
-\cref{lem:submodular}. With $\Omega$ the trajectory information before epoch $k$ and $B$ what
-epoch $k$ adds to its state, Sylvester's identity gives
-\begin{align*}
-  &\logdet(\Omega+E_k^\T BE_k)-\logdet\Omega\\
-  &\qquad=\logdet(\Lambda_k+B)-\logdet\Lambda_k,
-\end{align*}
-where $\Lambda_k=(E_k\Omega^{-1}E_k^\T)^{-1}$ is the Kalman filter's prior for epoch $k$, and the
-epoch game's.
-\end{proof}
 % Q: test_epoch_gains_are_trajectory_information_increments,
 %    test_per_epoch_play_composes_over_the_run
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f10_moving.pdf}
-\caption{The patrol of \cref{fig:patrol} with every target random-walking. (a)--(c)~As in
-\cref{fig:patrol}, with each target wandering $0.5\,$m per epoch and the run scored by trajectory
-information. (d)~The ratio in (a) after $25$ epochs against the wander per epoch, $\sqrt{qT}$.
-The dotted line marks (a)--(c), and zero wander is \cref{fig:patrol}.}
-\label{fig:moving}
-\end{figure*}
-
-\Cref{fig:moving} replays the arc patrol with every target wandering $0.5\,$m per epoch,
-$q=0.042\,\mathrm{m^2/s}$. The gap between feedback models stays. After $25$ epochs exact
-feedback holds $97.7\%$ of the reference's trajectory information, strength sums $94.8\%$,
-count-only $90.2\%$ and own-only $90.6\%$. Process noise keeps late epochs as curved as early
-ones: curvature averages $0.92$ over the last ten epochs, against $0.19$ without motion. Own-only
-feedback learns about overlap through the posterior, and process noise erases the lesson every
-epoch, so over the last ten epochs it puts all five robots on the heavy target $72\%$ of the
-time. As the wander grows to $1\,$m per epoch (\cref{fig:moving}(d)), exact feedback never drops
-below $96.9\%$, count-only levels off near $89\%$ from $0.3\,$m on, and own-only keeps falling, to
-$83.6\%$. Which cheap model does worse depends on how fast the targets move: count-only below
-about $0.5\,$m per epoch, own-only above.
+With targets wandering $0.5\,$m per epoch, the gap between feedback models stays open: after $25$
+epochs exact feedback holds $97.7\%$ of the reference's trajectory information, strength sums
+$94.8\%$, count-only $90.2\%$ and own-only $90.6\%$. The random walk keeps views overlapping, with
+curvature $0.92$ late in the run against $0.19$ for still targets, and it erases what own-only
+robots learned about overlap, so late in the run all five sit on the heavy target $72\%$ of the
+time. Wandering up to $1\,$m per epoch leaves exact feedback above $96.9\%$, while own-only falls
+to $83.6\%$.
 % Script: experiments/f10_moving.py

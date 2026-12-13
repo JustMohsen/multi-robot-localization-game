@@ -1,109 +1,69 @@
 \section{Robots unsure of where they are}\label{sec:pose}
 
-So far every robot knows where it is. Now give robot $i$'s position $p_i$ a Gaussian prior with
-covariance $\Sigma_i$, and stack targets and robots into one state. Linearized at the means, a
-range from robot $i$ to target $j$ adds $s_{ij}hh^\T$ to the joint information, with
-$h=E_j^\T u_{ij}-F_i^\T u_{ij}$ and $E_j$, $F_i$ picking out the target and the robot. The team
-still scores what it knows about each target: $\Lambda_j(a)$ in \eqref{eq:objective} becomes the
-inverse of target $j$'s block of the joint covariance. \Cref{prop:potential} needs nothing of
-$J$, so the potential, the existence of equilibria and log-linear learning's pick of the optimum
-all survive. What can fail is submodularity, and every bound built on it.
+So far every robot knows its own position. Now suppose each robot's position is uncertain too,
+with a Gaussian prior, and the team estimates robots and targets together but is still scored
+only on the targets. \Cref{prop:potential} never used the form of $J$, so the potential, the
+existence of equilibria and log-linear learning's pull toward the optimum all survive. What can
+break is diminishing returns, and with it every bound built on it.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f11_pose.pdf}
-\caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
-solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
-(b)~$200$ random scenes per point, in the second epoch, after every robot ranged its first-epoch
-target from a position this uncertain; the leftmost point is $1\,$mm. (c)~Expected rounds for
-log-linear learning to leave the bad equilibrium (Markov chain, $\tau=0.01$, $\omega=0.05$),
-against robots that leave one at a time.}
-\label{fig:pose}
-\end{figure*}
 
 \begin{lemma}[One range per position]\label{lem:one-range}
-If the robots' positions are independent a priori of each other and of the targets, then on
-every assignment $G$ is the objective of \cref{sec:model} with strengths
-\[
-  \tilde s_{ij}=\frac{s_{ij}}{1+s_{ij}\,u_{ij}^\T\Sigma_iu_{ij}},
-\]
-so $G$ is submodular and every bound of \cref{sec:analysis} holds with them.
+If robot positions start out independent of each other and of the targets, then on every
+assignment the game is the one of \cref{sec:model} with weaker ranges,
+$\tilde s_{ij}=s_{ij}/(1+s_{ij}\,u_{ij}^\T\Sigma_iu_{ij})$, where $\Sigma_i$ is robot $i$'s
+position covariance. So every bound of \cref{sec:analysis} still holds.
 \end{lemma}
-
-\begin{proof}
-On an assignment robot $i$ takes one range, the only one its position enters. Integrating $p_i$
-out just adds $u_{ij}^\T\Sigma_iu_{ij}$ to that range's noise variance.
-\end{proof}
 % Q: test_one_range_per_pose_only_adds_noise_along_the_view
 
-Position error caps a view's strength at $1/(u^\T\Sigma_iu)$, and only the error along the view
-counts. The lemma fails once a position enters two ranges. A range ties the robot's position to
-its target, and the tie carries into the next epoch. There, another robot's range to that target
-pins the first robot's position, and with it every range the first robot takes. Ranges can then
-be worth more together than apart. To measure this we extend $G$ to sets of ranges by giving each
-(robot, target) pair its own copy of the robot's position, drawn from its distribution given the
-targets; that changes nothing on assignments. Let the \emph{diminishing-returns ratio} $\gamma$
-be the largest number with $G(e\mid X)\ge\gamma\,G(e\mid Y)$ whenever $X\subseteq Y$ and $e\notin
-Y$. It is $1$ exactly when $G$ is submodular, and it bounds the submodularity ratio of Das and
-Kempe~\cite{das2011} from below.
+\noindent\emph{Why:} each robot takes one range, and its position error just adds noise along
+it. That changes once a position enters two ranges: last epoch's range ties a robot to its
+target, so another robot's range to that target can pin the first robot down and sharpen what it
+measures now. Ranges can then be worth more together than apart. To measure how much, let the \emph{diminishing-returns
+ratio} $\gamma$ be the largest number with $G(e\mid X)\ge\gamma\,G(e\mid Y)$ whenever
+$X\subseteq Y$, where $G$ is extended from assignments to sets of ranges by giving each range its
+own copy of the robot's position. $\gamma=1$ exactly when diminishing returns hold, and $\gamma$
+bounds the submodularity ratio of~\cite{das2011} from below.
 % Q: test_split_poses_change_nothing_on_profiles, test_marginal_contributions_are_an_exact_potential
 
 \begin{proposition}[Diminishing returns]\label{prop:dr}
-Under exact feedback every CCE earns at least $\gamma^2/(1+\gamma^2)$ of the optimum.
+Under exact feedback every CCE gets at least $\gamma^2/(1+\gamma^2)$ of the optimum.
 \end{proposition}
 
-\begin{proof}
-Let $S$ be the ranges of an assignment, $S_{<i}$ those of robots before $i$, and $O$ the
-optimum's. $G$ is monotone, since information never decreases. Applying the ratio to $o_i$ with
-$S_{-i}\subseteq S\cup O_{<i}$, and to $s_i$ with $S_{<i}\subseteq S_{-i}$,
-\begin{align*}
-  \textstyle-\sum_iJ_i(o_i,a_{-i})&\ge\gamma\,G(O\mid S)\ge\gamma\big[G(O)-G(S)\big],\\
-  \textstyle-\sum_iJ_i(a)&\le\gamma^{-1}\textstyle\sum_iG(s_i\mid S_{<i})=\gamma^{-1}G(S).
-\end{align*}
-The CCE condition for always playing $o_i$ chains these into
-$(\gamma^{-1}+\gamma)\,\E\,G(S)\ge\gamma\,G(O)$.
+\begin{proof}[Idea]
+Run the argument of \cref{thm:curvature}, losing a factor $\gamma$ each time submodularity was
+used: once when adding the optimum's ranges to the equilibrium's, and once when adding up the
+robots' marginal values. That gives $(\gamma^{-1}+\gamma)\,\E\,G(a)\ge\gamma\,G(\astar)$.
 \end{proof}
 % Q: test_a_used_pose_breaks_submodularity_but_not_the_bound
 
-At $\gamma=1$ this is Vetta's half. Nothing keeps $\gamma$ away from zero, though.
+At $\gamma=1$ this is Vetta's half again, but nothing keeps $\gamma$ away from zero.
 
 \begin{proposition}[Stag hunt]\label{prop:stag}
 For every $\varepsilon>0$ there is a scene with two robots, each choosing between two targets,
-with a pure equilibrium that earns less than $\varepsilon$ of the optimum.
+with a Nash equilibrium that gets less than $\varepsilon$ of the optimum.
 \end{proposition}
-
-\begin{proof}
-Take \cref{fig:pose}(a). Last epoch R1 ranged beacon A, of weight zero, from $10\,$m. Neither
-position is known along the line through them (R1's is known across it), so that range fixed
-only their offset. R2 knows its position and sees A along the same line. B, of weight $1$, lies
-beyond R1 on the line, and C and D, of weight $w$, lie off it. Ranges have strength $s$, and B,
-C, D variance $\sigma^2$. Alone, R1's range to B is worth nothing, since R1's position along it
-is unknown, and so is R2's range to A, since A weighs nothing. Together, R2 fixes A to variance
-$1/s$, A fixes R1 to $2/s$, and R1's range to B adds $\ln(1+s\sigma^2/3)$. Each light target adds
-$w\ln(1+s\sigma^2)$, so stags and hares are both equilibria when
-$w\ln(1+s\sigma^2)<\ln(1+s\sigma^2/3)$, and the hares earn
-$2w\ln(1+s\sigma^2)/\ln(1+s\sigma^2/3)$ of the optimum. Choose $w$ small; a large but finite
-prior works by continuity.
-\end{proof}
 % Q: test_stag_hunt_has_an_arbitrarily_bad_equilibrium
 
-With range noise $0.2\,$m, unit priors on B, C and D, and R1 and A uncertain by $100\,$m, the stag
-pair adds $2.23\,$nats and the hares earn $2.9w$ of it, $14.6\%$ at $w=0.05$.
+\noindent\emph{Why} (\cref{fig:pose}(a)): last epoch R1 ranged a beacon A that nobody needs, and
+neither position is known along the line between them. Now R1's range to B, the target that
+matters, is worthless while R1 doesn't know where it is, and R2's range to A is worthless in
+itself. Together, R2 pins A, A pins R1, and R1's range to B pays off. Each robot also has a light
+target, C or D, so both on their light targets is an equilibrium, and lighter light targets make
+it as bad as you like. With range noise $0.2\,$m and R1 and A uncertain by
+$100\,$m, it gets $14.6\%$ of the optimum at light weight $0.05$.
 
-The bad equilibrium is a coordination failure. Each exit costs the leaving robot its whole hare, so the exits sum to $G(a)$ itself, where a submodular $G$ would bound them
-by $(1+c)G(a)-G(\astar)$ (\cref{prop:shallow}). Robots that leave one at a time would wait about
-$1.3\times10^4$ rounds at $13\%$ of the optimum and $5\times10^9$ at $39\%$. Log-linear robots
-experiment independently, though, so both try the stag in the same round with probability
-$(\omega/2)^2$, and escape levels off at $1{,}760$ rounds (\cref{fig:pose}(c)), more than ten
-times the swap's. A failure that $k$ robots must leave together waits on the order of
-$\omega^{-k}$ rounds.
+This is a coordination failure: leaving costs each robot its whole light target, so the
+shallowness of \cref{prop:shallow} is gone. Robots leaving one at a time would wait about
+$1.3\times10^4$ rounds when the bad equilibrium gets $13\%$, and $5\times10^9$ at $39\%$.
+Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
+levels off at $1{,}760$ rounds (\cref{fig:pose}(c)), over ten times the swap. A trap
+that $k$ robots must leave together takes on the order of $\omega^{-k}$ rounds.
 % Q: test_leaving_the_hare_takes_both_robots_at_once
 
-On random scenes the effect is mild. We draw three robots and three targets as in
-\cref{sec:numerics}, let every robot range its target in the first epoch's optimum from a position
-uncertain by $\sigma_p$, and play the second epoch from the same positions (\cref{fig:pose}(b)).
-For $\sigma_p$ from $0.25$ to $4\,$m, $G$ isn't submodular in $45$ to $62\%$ of scenes, with
-$\gamma$ as low as $0.51$. Yet the worst equilibrium earns $99.4\%$ of the optimum on average and
-never less than $81\%$, against $98.8\%$ and $82\%$ with positions known. Uncertain positions
-weaken every range (\cref{lem:one-range}), and weak ranges are nearly additive.
+On random scenes the effect is mild. With three robots and three targets, every robot ranging its
+first-epoch target from a position uncertain by $0.25$ to $4\,$m, and a second epoch played from
+the same positions (\cref{fig:pose}(b)), diminishing returns fail in $45$ to $62\%$ of scenes, with
+$\gamma$ as low as $0.51$. Yet the worst equilibrium gets $99.4\%$ of the optimum on average and
+never less than $81\%$, against $98.8\%$ and $82\%$ with known positions. Uncertain positions weaken
+every range (\cref{lem:one-range}), and weak ranges barely overlap.
 % Script: experiments/f11_pose.py

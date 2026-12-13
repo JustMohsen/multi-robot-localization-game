@@ -1,51 +1,46 @@
-\section{Enumeration}\label{sec:numerics}
+\section{Checking every equilibrium}\label{sec:numerics}
 
-Everything in this section comes from enumerating all $M^N$ assignments of each scene: the
-optimum, and every pure equilibrium under each feedback model, all scored by $J$. The random
-scenes cover ten shapes, $N\in\{2,\dots,6\}$ robots and $M\in\{2,3\}$ targets, with 1000 scenes
-each. Targets are placed uniformly in a $30\,$m square, with elliptical priors of standard
-deviation $0.3$ to $1\,$m at random orientations and weights uniform on $[0.5,2]$. Robots are
-placed at least $5\,$m from every target. Each scene draws its range noise at $10\,$m
-log-uniformly between $0.05$ and $2\,$m, and each robot scales it by a log-uniform factor in
-$[\tfrac12,2]$. So $\alpha_{ij}$ spans four orders of magnitude, and the robots differ in quality
-as well as position.
+On small scenes we can list every assignment, so we know the optimum and every Nash equilibrium
+exactly. We draw 10{,}000 random scenes: $2$ to $6$ robots and $2$ or $3$ targets, 1000 scenes
+per shape. Targets sit in a $30\,$m square with elliptical priors of $0.3$ to $1\,$m and weights
+between $0.5$ and $2$; robots stay at least $5\,$m from every target. Each scene draws its range
+noise between $0.05$ and $2\,$m at $10\,$m, and each robot scales it by up to a factor of two
+either way, so robots differ in quality as well as position.
 % Script: experiments/f3_curvature_bound.py (ensemble seed in looktogether.ensemble)
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f3_curvature_bound.pdf}
-\caption{Worst pure equilibrium against total curvature, 10{,}000 random scenes. Dashed: the
-bound of \cref{thm:curvature} and Vetta's $\tfrac12$. Circles: the aligned two-robot scenes of
-\cref{thm:tight}, which attain the bound.}
+\caption{Worst equilibrium against curvature on 10{,}000 random scenes. Dashed: the bound of
+\cref{thm:curvature} and Vetta's $\tfrac12$. Circles: the aligned scenes of \cref{thm:tight},
+which sit on the bound.}
 \label{fig:curvature}
 \end{figure}
 
-\subsection{The curvature bound}
+\subsection{Random scenes beat the bound}
 
-\Cref{fig:curvature} plots each scene's worst equilibrium against its curvature. In $61\%$ of
-scenes every equilibrium is optimal, and none falls below $1/(1+c)$. Random scenes stay far from
-the bound, though. Among the 5060 scenes with $c>0.8$, where the bound is below $0.56$, the
-worst equilibrium still earns $66\%$. Bad equilibria get more common as teams grow, from $13\%$
-of two-robot scenes to $54\%$ of six-robot scenes, but they stay mild: the median inefficient
-scene sits $0.41$ above its bound. The tight scenes need exact alignment and strongly unequal
-robots, which random placement rarely makes. Enumeration also reproduces the crossover angle and
-the swap window of \cref{sec:analysis} wherever we checked them.
+Every scene clears $1/(1+c)$ (\cref{fig:curvature}), and in $61\%$ of them every equilibrium is
+optimal. Even among the 5060 scenes with $c>0.8$, where the bound is below $0.56$, the worst
+equilibrium gets $66\%$. Bad equilibria do get more common in bigger teams, from $13\%$ of
+two-robot scenes to $54\%$ of six-robot scenes, but they stay mild: the median one sits $0.41$
+above its bound. The worst cases need exact alignment and very unequal robots, and random
+placement rarely makes those. Enumeration also reproduces the crossover angle and the swap window
+of \cref{sec:analysis} wherever we checked them.
 % Script: experiments/f3_curvature_bound.py, experiments/f2_crossover.py, experiments/f4_swap_window.py
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f6_feedback.pdf}
-\caption{What each feedback model loses. (a)~Fraction of the 10{,}000 random scenes whose worst
-equilibrium earns less than a share $x$ of the optimum. (b)~The herding collapse of
-\cref{prop:own}: $N$ identical robots of strength $9$ with aligned views and $M=N$ targets.
-Lines: closed forms; circles: enumeration.}
+\caption{What each feedback model loses. (a)~Share of the 10{,}000 random scenes whose worst
+equilibrium gets less than $x$ of the optimum. (b)~The pile-up of \cref{prop:own}: $N$ equal
+robots of strength $9$ with aligned views and $N$ targets. Lines: formulas; circles: enumeration.}
 \label{fig:feedback}
 \end{figure*}
 
 \begin{table}[t]
 \centering
-\caption{Worst-equilibrium share of the optimum over 10{,}000 random scenes, and the fraction of
-scenes with an inefficient equilibrium. The last two rows pay count-only feedback by the rules
+\caption{Worst-equilibrium share of the optimum over 10{,}000 random scenes, and the share of
+scenes with an inefficient equilibrium. The last two rows share count-only costs by the rules
 of \cref{sec:design}.}
 \label{tab:feedback-ensemble}
 \small
@@ -53,65 +48,48 @@ of \cref{sec:design}.}
 \input{figures/f6_table.tex}
 \end{table}
 
-\subsection{What each feedback model loses}
+\subsection{Cheap feedback is the real loss}
 
-Exact feedback never falls below $66\%$ (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}).
-Count-only feedback is the worst: $74\%$ of scenes have an inefficient count-only equilibrium,
-$2\%$ fall below half, and the worst earns $23\%$. That's blocking. Every random scene has robots
-of unequal strength, so assuming full overlap misprices shared targets. Own-only feedback does
-better here, with a worst case of $49\%$, because herding needs many robots on few targets
-(\cref{fig:feedback}(b)).
+Exact feedback never drops below $66\%$ (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}).
+Count-only feedback is the worst: $74\%$ of scenes have a bad count-only equilibrium, $2\%$ fall
+below half, and the worst gets $23\%$. That's blocking, and random scenes are full of robots of
+unequal strength. Own-only feedback does better here, with a worst case of $49\%$, because piling
+up needs many robots on few targets (\cref{fig:feedback}(b)).
 
-So more information isn't always better. Count-only feedback tells a robot more than own-only
-does, yet its worst equilibrium is below own-only's in $56\%$ of scenes. The count comes with
-the wrong model of the teammates' strength. Strength sums fix exactly that, still with one number
-per target: they beat count-only on $54\%$ of scenes, trail it on $9\%$, and never fall below
-$57\%$. Every scene clears the guarantee of \cref{thm:strength}, which ranges from $28\%$ to
-$99\%$, $49\%$ at the median. Of count-only's mean loss against exact feedback, $0.143$,
-strength sums recover $0.093$. The remaining $0.050$ is the price of ignoring directions, and it
-leaves strength sums and own-only level on average, at $0.922$ and $0.924$.
+So more information isn't always better. Count-only tells a robot more than own-only does, yet its
+worst equilibrium is lower in $56\%$ of scenes, because the count comes with the wrong picture of
+the teammates. Strength sums fix exactly that, still with one number per target: they beat
+count-only on $54\%$ of scenes, trail it on $9\%$, and never fall below $57\%$, clearing their
+guarantee from \cref{thm:strength} on every scene. Of count-only's average loss against exact
+feedback, $0.143$, strength sums win back $0.093$. The remaining $0.050$ is the price of ignoring
+directions.
 % Script: experiments/f6_feedback.py
 
-\subsection{Sharing the cost}\label{sec:design}
+\subsection{Sharing the cost differently}\label{sec:design}
 
-Marginal cost is one way to share a target's cost reduction among its observers. When the
-reduction depends only on how many robots watch, as it does for identical robots with aligned
-views, the linear programs of Paccagnan, Chandan and Marden~\cite{paccagnan2020} give the exact
-worst case of any sharing rule over all games with at most $N$ robots. At $s=9$ the marginal rule guarantees $0.58$
-for every team from two to twenty robots, a value set by the first pair alone. The optimal rule
-guarantees $0.72$ to $0.76$, and equal shares $0.73$ down to $0.67$.
+Marginal cost is one way to split a target's reduction among its watchers; equal shares are
+another. For equal robots with aligned views, linear programs~\cite{paccagnan2020} give each
+rule's exact worst case: at $s=9$ the marginal rule guarantees $0.58$ for any team of two to
+twenty, and equal shares $0.73$ down to $0.67$. Yet there marginal costs already make every
+equilibrium optimal, and equal shares can lose: they crowd two robots of strength $9$ onto
+target~1 even when target~2 is worth up to $0.64$ of it, getting $78\%$.
 % Q: test_marginal_contribution_is_set_by_the_pair, test_program_values_quoted_in_the_paper
-
-Those worst cases need robots that differ. With identical robots and aligned views, exact,
-strength-sum and count-only feedback all charge the same marginal cost, which rises with company,
-and an exchange argument shows that every equilibrium is optimal. There a designed rule can only
-lose: under equal shares, two robots of strength $9$ with aligned views crowd target~1 even when
-target~2 is worth up to $\ln19/(2\ln10)\approx0.64$ of it, and then earn $78\%$ of the optimum.
 % Q: test_identical_aligned_robots_have_only_optimal_equilibria, test_equal_shares_overcrowd_identical_robots
 
-Unequal strength is also what defeats count-only feedback, and the rule is a lever count-only
-feedback keeps. A count-only robot believes target~$j$ is worth $w_j\ln(1+n\alpha_{ij})$ to $n$
-observers, so it can be charged equal shares, $-w_j\ln(1+n_j\alpha_{ij})/n_j$, still from one
-count per target. These still rise with company, so \cref{prop:count} still applies.
+Equal shares pay off where robots differ, which is exactly where count-only feedback fails. A
+count-only robot can be charged an equal share, $-w_j\ln(1+n_j\alpha_{ij})/n_j$, from the same
+single count.
 
 \begin{proposition}[Equal shares]\label{prop:equal-shares}
-Under count-only feedback with equal shares, and under own-only feedback, every CCE achieves at
-least $G(\astar)/N$, whatever the geometry, and the bound is tight.
+Under count-only feedback with equal shares, and under own-only feedback, every CCE gets at least
+$G(\astar)/N$ whatever the geometry, and this is tight.
 \end{proposition}
-
-\begin{proof}[Sketch]
-By concavity, minus the equal-share costs sums to at most $\hat G(a)\le G(a)$. A robot moving to
-$\astar_i$ joins at most $N-1$ others, so it expects at least $1/N$ of its value there alone,
-and summing the CCE conditions gives $G(\astar)/N$. Under own only, minus the costs sums to
-at most $NG(a)$ and the move pays in full, which gives the same. The herding scene approaches $1/N$ for
-own only; for equal shares, $N-1$ weak robots on a strong robot's best target keep it away.
-\end{proof}
 % Q: test_equal_shares_and_own_only_earn_one_over_n, test_weak_robots_crowd_out_a_strong_one
 
-On random scenes (\cref{tab:feedback-ensemble}), equal shares lift count-only feedback's average
-from $0.829$ to $0.937$ and its worst equilibrium from $23\%$ to $54\%$, and they lift the
-blocking equilibrium whenever $A>\tfrac32$. Strength sums reach $0.922$. They keep a constant
-guarantee and a potential for learning, but on average the better rule beats the better number.
-The optimal rule, built for identical robots, does no better here: $0.934$.
+\noindent\emph{Why:} a robot moving to its target in $\astar$ joins at most $N-1$ others, so it
+expects at least $1/N$ of what it would add there alone. On random scenes, equal shares lift
+count-only feedback's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$.
+Strength sums reach $0.922$: they keep a constant guarantee, but on average the better rule beats
+the better number.
 % Q: test_designed_rules_lift_blocking_and_double_up
 % Script: experiments/f8_design.py

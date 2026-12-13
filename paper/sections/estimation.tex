@@ -1,56 +1,47 @@
-\section{Predicted and realized information}\label{sec:estimation}
+\section{Do the predictions hold up?}\label{sec:estimation}
 
-Every gain so far is a prediction, linearized at the prior mean. To check it, we draw true
-targets from their priors, simulate ranges at the true range, and estimate each target with an
-iterated EKF. Over many trials the errors $e$ give the realized gain
-$\ln\det P_0-\ln\det\E[ee^\T]$. Each trial also runs a linear twin on the same draws, which
-cancels most of the sampling error.
+Every gain so far is a prediction, made by linearizing each range at the current guess. To check
+it, we draw true targets from their priors, simulate noisy ranges, estimate each target with an
+iterated extended Kalman filter, and measure the realized gain from the estimates' actual errors
+over many trials.
 
+
+% Defined here so it floats to the page where the pose section starts.
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/f9_estimator.pdf}
-\caption{Predicted against realized information. (a,b)~Errors of the iterated EKF for R1 of
-\cref{fig:scene} alone on T1, under a $1\,$m and a $3\,$m prior, with the predicted (dashed) and
-empirical (solid) $95\%$ ellipses; in (a) they coincide. (c)~Realized over predicted gain of one
-range of strength $\alpha$ against the prior's sag over the noise, $\beta$. Circles: Monte Carlo;
-lines: \eqref{eq:sag}. (d)~The reference patrol of \cref{fig:patrol} on simulated ranges, as
-ratios to the game's prediction: ranges as taken along the paths, and the information realized
-open loop and with the estimator in the loop.}
-\label{fig:estimator}
+\includegraphics[width=\textwidth]{figures/f11_pose.pdf}
+\caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
+solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
+(b)~$200$ random scenes per point, in a second epoch after every robot ranged its first-epoch
+target from a position this uncertain. (c)~Rounds for log-linear learning to leave the bad
+equilibrium, against robots that leave one at a time.}
+\label{fig:pose}
 \end{figure*}
 
-A range curves across a wide prior. A target offset by $t$ across the line of sight lies
-$t^2/(2d)$ farther away than the linearization says, and a single range can't tell, so the
-offset leaks into the radial estimate. For an isotropic prior of standard deviation $\sigma_0$,
-the realized gain falls short of $\ln(1+\alpha)$ by about
+The catch is that a range bends across a wide prior. A target offset by $t$ sideways is
+$t^2/(2d)$ farther away than the straight-line model says, and a single range can't tell, so the
+offset leaks into the estimate. For a round prior of size $\sigma_0$ and range noise $\sigma$, the
+realized gain falls short of the prediction by about
 \begin{equation}\label{eq:sag}
   \ln\!\Big(1+\frac{3\alpha^2}{4(1+\alpha)}\frac{\sigma_0^2}{d^2}\Big)\approx
   \ln\!\big(1+\tfrac34\beta^2\big),\qquad\beta=\frac{\sigma_0^2}{d\,\sigma},
 \end{equation}
-with $\sigma=s^{-1/2}$ the range noise; the approximation holds for strong ranges. What matters
-is the prior's sag across the range, $\sigma_0^2/d$, against the noise.
-
-For $\alpha=100$, \eqref{eq:sag} matches Monte Carlo within two percentage points up to a loss of
-$46\%$, and for $\alpha=9$ within three (\cref{fig:estimator}(c)). For $\alpha=1$ it understates
-the loss once $\beta$ passes $0.2$. The prediction stays within $5\%$ while $\beta$ is below
-about $0.2$, $0.4$ and $0.6$ for $\alpha=1$, $9$ and $100$. The filter's own covariance doesn't
-see the loss, so it grows overconfident: at $\alpha=100$ and $\beta=1$ its mean NEES is $2.8$
-against the honest $2$.
+the approximation holding for strong ranges. What matters is not how big the prior is next to the distance, but how far it
+bends across the range, $\sigma_0^2/d$, compared with the noise. The prediction stays within $5\%$
+while $\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9$ and $100$. Past that, the filter also grows overconfident: at $\alpha=100$ and
+$\beta=1$ its NEES averages $2.8$ instead of $2$.
 % Q: test_small_priors_match_the_prediction, test_curvature_loss_predicts_the_monte_carlo,
 %    test_large_priors_make_the_estimator_overconfident
 % Script: experiments/f9_estimator.py
 
-Our scenes sit inside this regime. In \cref{fig:scene}, $\beta=0.3$, and R1 alone on T1 realizes
-$97\%$ of its predicted gain. Robots on opposite sides of a target cancel the curvature, and an
-opposed pair realizes $99.8\%$. Under a $3\,$m prior R1 alone realizes $56\%$, and its errors bend
-along the arc of equal range (\cref{fig:estimator}(b)). Replaying the patrol's reference run on
-ranges taken along the paths (\cref{fig:estimator}(d)), the realized information stays within
-$2\%$ of the prediction and ends $0.5\%$ short, with mean NEES between $1.99$ and $2.10$. Moving
-targets are tracked as honestly, within $3\%$. With the estimator in the loop, linearizing each
-epoch at the current estimates, the committed assignment changes in $35\%$ of epochs, mostly late
-in the run when the best assignments are close, and the team ends with the same information
-within sampling error, $56.1$ against $56.0$ nats. So the predicted costs can be trusted while
-each prior sags less than about half the range noise across it.
+Our scenes sit inside the safe range. In \cref{fig:scene}, $\beta=0.3$, and R1 alone on T1 gets
+$97\%$ of its predicted gain; robots on opposite sides of a target cancel the bending and get
+$99.8\%$. Under a $3\,$m prior R1 gets only $56\%$, and its errors curve along the arc of equal
+range. On the patrol the realized information
+stays within $2\%$ of the prediction and ends $0.5\%$ short, moving targets are tracked as
+honestly, and re-planning each epoch from the filter's estimates ends with the same information
+within sampling error, $56.1$ against $56.0$ nats. The predicted costs can be trusted while each
+prior bends less than about half the range noise across it.
 % Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,
 %    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly,
 %    test_the_estimator_in_the_loop_starts_where_the_plan_does

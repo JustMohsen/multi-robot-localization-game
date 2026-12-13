@@ -1,29 +1,32 @@
-\section{What the theory gives}\label{sec:analysis}
+\section{What the theory says}\label{sec:analysis}
 
 % Every numeric claim in this section is reproduced by a test; the comment beside it names the
 % test in tests/test_proposal_numbers.py (P) or tests/test_game_properties.py (Q).
 
-\subsection{Overlap}
+\subsection{When views overlap}
+
+The first fact is diminishing returns: an observation helps less when more is already known.
 
 \begin{lemma}\label{lem:submodular}
-$G$ is normalized, monotone and submodular on $V$.
+$G$ is normalized, monotone and submodular: an extra observation never hurts, and it helps less
+when more observations are already in.
 \end{lemma}
 
 \begin{proof}
-By the matrix determinant lemma, adding $e=(i,j)$ to $X$ gains
-$w_j\ln\!\big(1+s_{ij}\,u_{ij}^\T\Lambda_j(X)^{-1}u_{ij}\big)\ge0$, and $\Lambda_j(X)^{-1}$ only
-shrinks as $X$ grows.
+Adding robot $i$'s view of target $j$ to a set $X$ raises $G$ by
+$w_j\ln\!\big(1+s_{ij}\,u_{ij}^\T\Lambda_j(X)^{-1}u_{ij}\big)\ge0$, by the matrix determinant
+lemma, and $\Lambda_j(X)^{-1}$ only shrinks as $X$ grows.
 \end{proof}
 % Q: test_gain_is_normalized_monotone_submodular
 
-At one target with prior covariance $P_0$, write $\alpha_k=s_ku_k^\T P_0u_k$ for observer $k$
-and $\eta=\sqrt{s_as_b}\,u_a^\T P_0u_b$ for the overlap of observers $a$ and $b$. Alone,
-observer $k$ adds $\ln(1+\alpha_k)$.
+How much do two views overlap? At one target with prior covariance $P_0$, write
+$\alpha_k=s_ku_k^\T P_0u_k$ for view $k$'s strength and $\eta=\sqrt{s_as_b}\,u_a^\T P_0u_b$ for
+the overlap of views $a$ and $b$. Alone, view $k$ is worth $\ln(1+\alpha_k)$.
 
 \begin{lemma}[Pair gain]\label{lem:pair}
-Two observers $a,b$ of one target add $\ln\big[(1+\alpha_a)(1+\alpha_b)-\eta^2\big]$. That falls
-short of the sum of their separate gains unless $\eta=0$, that is, unless their lines of sight
-are orthogonal in the metric of $P_0$.
+Two views of one target together are worth $\ln\big[(1+\alpha_a)(1+\alpha_b)-\eta^2\big]$. That
+is less than the sum of their separate values unless $\eta=0$, that is, unless the views are
+perpendicular once the prior's shape is accounted for.
 \end{lemma}
 
 \begin{proof}
@@ -33,12 +36,10 @@ $HP_0H^\T=\left[\begin{smallmatrix}\alpha_a&\eta\\ \eta&\alpha_b\end{smallmatrix
 \end{proof}
 % Q (sensing): test_pair_gain_matches_log_det, test_views_add_exactly_iff_orthogonal_in_prior_metric
 
-Fischer's inequality~\cite{horn2013} gives the same for any linear-Gaussian sensor, so watching
-together is never better than watching apart. There is no synergy to exploit, only overlap to
-avoid. With an isotropic prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$ between the
-views, so angles count modulo $\pi$: robots on opposite sides of a target are aligned as far as
-information goes. And three views of a target in the plane always overlap somewhere, since at
-most two directions can be orthogonal.
+In words: watching together is never better than watching apart. There is no synergy to find,
+only overlap to avoid. With a round prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$
+between the views, so angles count modulo $\pi$: two robots on opposite sides of a target see
+the same direction. And three views in the plane always overlap somewhere.
 % Q (sensing): test_angles_count_modulo_pi
 
 \begin{example}[Two robots]\label{ex:two-robot}
@@ -54,18 +55,17 @@ robots split. With perpendicular views it adds $4.61$, and both watch target~1.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f1_scene_maps.pdf}
-\caption{The two-robot example in the plane, at its optimum. Priors are $1$\,m isotropic and
-range noise is $1/3$\,m at $10$\,m, so each $10$\,m view adds $s=9$. Dashed: prior $95\%$
-ellipses; filled: posteriors. (a)~R2 sees target~1 from the far side, which counts as aligned,
-so the robots split. (b)~R2 sees it at a right angle, and both watch it. R1 sits $22$\,m from
-target~2, so assignments that send it there score differently from \cref{tab:two-robot}; none
-is optimal.}
+\caption{The two-robot example at its optimum. Priors are $1$\,m and range noise is $1/3$\,m at
+$10$\,m, so each $10$\,m view adds $s=9$. Dashed: prior $95\%$ ellipses; filled: after
+measuring. (a)~R2 sees target~1 from the far side, which counts as aligned, so the robots split.
+(b)~R2 sees it at a right angle, and both watch it. R1 is $22$\,m from target~2, so sending it
+there scores differently from \cref{tab:two-robot}.}
 \label{fig:scene}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Cost reduction $G$ of the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
+\caption{Cost reduction $G$ in the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
 \small
 \begin{tabular}{@{}lrr@{}}
   \toprule
@@ -78,193 +78,142 @@ is optimal.}
 \end{tabular}
 \end{table}
 
-The example generalizes. Take two robots of equal strength $s$, weights $w_1=\rho w_2$ with
-$\rho\ge1$, and views of target~1 at angle $\theta$. Let
-$c_\theta=2-\ln[(1+s)^2-s^2\cos^2\theta]/\ln(1+s)$ be the fraction of the second view lost to
-overlap. Comparing the three possible reductions shows that the second robot should join the first
-iff $\rho\,(1-c_\theta)\ge1$: the heavier target has to outweigh the lighter one by more than
-overlap discounts the second view. At $s=9$ and $\rho=2$ the crossover is at
-$\theta^\star=23.25^\circ$. Each robot's best reply makes the same comparison, so every
-equilibrium here is optimal. Bad equilibria need robots that differ.
+The example generalizes: two equal robots should double up only if the heavier target outweighs
+the lighter one by more than overlap discounts the second view, $\rho\,(1-c_\theta)\ge1$, with
+$\rho=w_1/w_2$ and $c_\theta$ the share of the second view lost at angle $\theta$. At $s=9$ and
+$\rho=2$ the switch comes at $23.25^\circ$. Each robot's best reply makes the same comparison, so
+every equilibrium here is optimal. Bad equilibria need robots that differ.
 % P: test_crossover_angle, test_identical_robots_have_only_optimal_equilibria
 
-\subsection{Equilibria and their efficiency}
+\subsection{How good are equilibria?}
 
 \begin{proposition}[Potential~\cite{monderer1996,wolpert2001}]\label{prop:potential}
-$J$ is an exact potential for the costs \eqref{eq:wlu}. So a pure equilibrium exists, every
-path of strict unilateral improvements ends at one, and the optimum $\astar$ is one.
+$J$ is an exact potential: when one robot switches target, its cost changes by exactly the change
+in $J$, since $J(a_{-i})$ doesn't depend on its choice. So a Nash equilibrium exists, letting
+robots improve one at a time always ends at one, and the team's best assignment is one.
 \end{proposition}
-
-\begin{proof}
-When robot $i$ switches alone, $J(a_{-i})$ stays put, so its cost changes by exactly the change
-in $J$.
-\end{proof}
 % Q: test_marginal_contribution_matches_definition, test_unilateral_switch_changes_reward_by_change_in_gain
 
-The cost is also local: a robot needs only the information at its own target to compute it.
-
-Equilibria need not be optimal. Since $G$ is submodular and $-\sum_iJ_i(a)\le G(a)$, Vetta's
-theorem~\cite{vetta2002} gives every equilibrium half the optimum, and
-Roughgarden~\cite{roughgarden2009} extends that to CCE. Curvature sharpens it. The \emph{total
-curvature} of $G$~\cite{conforti1984},
+A robot needs only the information at its own target to compute its cost. Equilibria can still
+be worse than the best plan, and diminishing returns limit how much worse. The \emph{curvature}
+$c$ is the largest share of a view's solo value it loses when every other robot watches the same
+target,
 \begin{equation}\label{eq:curvature}
-  c=1-\min_{e\in V}\frac{G(V)-G(V\setminus e)}{G(\{e\})}\in[0,1],
+  c=1-\min_{e\in V}\frac{G(V)-G(V\setminus e)}{G(\{e\})}\in[0,1].
 \end{equation}
-compares each observation's value when added last, with every other robot at its target, to its
-value alone.
+At $c=0$ views never overlap; at $c=1$ some view can become worthless.
 
 \begin{theorem}[Curvature bound]\label{thm:curvature}
 For all assignments $a$ and $\astar$,
 \begin{equation}\label{eq:smooth}
   \sum_{i=1}^N J_i(\astar_i,a_{-i})\ \le\ c\,G(a)-G(\astar).
 \end{equation}
-So every CCE $\sigma$, and in particular every pure and mixed Nash equilibrium, achieves
-$\E_{a\sim\sigma}[G(a)]\ge G(\astar)/(1+c)$.
+So every CCE, and in particular every Nash equilibrium, gets
+$\E[G(a)]\ge G(\astar)/(1+c)$.
 \end{theorem}
 
-\begin{proof}
-Write $S=S(a)$, $S^\star=S(\astar)$, $e_i=(i,a_i)$, $e_i^\star=(i,\astar_i)$ and
-$D=\{i:a_i\ne\astar_i\}$. By submodularity a marginal gain is smallest with everything else
-present, so $G(e\mid X)\ge(1-c)G(\{e\})$ for every $X\subseteq V\setminus e$. For $i\in D$,
-$-J_i(\astar_i,a_{-i})=G(e_i^\star\mid S\setminus e_i)\ge G(e_i^\star\mid S)$, and summing with
-submodularity once more gives
-$-\sum_{i\in D}J_i(\astar_i,a_{-i})\ge G(S\cup S^\star)-G(S)$. Adding $S\setminus S^\star$ to
-$S^\star$ one element at a time,
-$G(S\cup S^\star)\ge G(S^\star)+(1-c)\sum_{e\in S\setminus S^\star}G(\{e\})$. For $i\notin D$,
-$-J_i(\astar_i,a_{-i})=G(e_i\mid S\setminus e_i)\ge(1-c)G(\{e_i\})$. Adding the two parts and
-using $\sum_{e\in S}G(\{e\})\ge G(S)$ gives \eqref{eq:smooth}. For a CCE,
-\begin{align*}
-  \E[G(a)]&\ge-\sum_i\E[J_i(a)]\ge-\sum_i\E[J_i(\astar_i,a_{-i})]\\
-  &\ge G(\astar)-c\,\E[G(a)].\qedhere
-\end{align*}
+\begin{proof}[Idea]
+This is Vetta's argument with curvature added~\cite{vetta2002,roughgarden2009}. Curvature means
+every view keeps at least $(1-c)$ of its solo value, whatever else is watched. Adding the views of
+$\astar$ to those of $a$ one at a time and using submodularity gives \eqref{eq:smooth}. Since the
+robots' marginal values never add up to more than $G$, the CCE condition then gives
+$\E G(a)\ge-\sum_i\E J_i(a)\ge-\sum_i\E J_i(\astar_i,a_{-i})\ge G(\astar)-c\,\E G(a)$.
 \end{proof}
 % Q: test_rewards_never_exceed_team_gain, test_smoothness_inequality, test_every_equilibrium_meets_the_curvature_bound
 
-This is Vetta's argument with curvature added; in Roughgarden's terms the game is
-$(1,c)$-smooth. At $c=1$ it gives Vetta's half, and at $c=0$ every equilibrium is optimal.
-\Cref{lem:pair} ties $c$ to geometry. Two aligned views of strength $9$ at one target give
-$c=1-\ln(19/10)/\ln10\approx0.72$, and two perpendicular views give $c=0$. Weak sensors are
-nearly additive, so $c\to0$ as all strengths shrink. Crowding pushes $c$ toward one, since a
-target in the plane has only two directions to resolve, so the bound says most for small teams
-and weak sensors.
+At $c=1$ this is Vetta's half, and at $c=0$ every equilibrium is optimal. Two aligned views of
+strength $9$ give $c\approx0.72$; perpendicular views give $c=0$. Weak sensors barely overlap, so
+$c\to0$, while crowding many robots onto a target pushes $c$ toward one, since a target in the
+plane has only two directions to resolve. The bound says most for small teams and weak sensors.
 % P: test_aligned_pair_curvature, test_perpendicular_pair_has_zero_curvature, test_weak_sensors_are_nearly_additive
 % Q: test_crowding_pushes_curvature_to_one
 
 \subsection{Bad equilibria}\label{sec:bad-equilibria}
 
-Take two robots A and B and two equally weighted targets with identity priors. A adds
-information $S$ at target~1 and $W$ at target~2, and B the reverse, with $S>W>0$. A's lines of
-sight are parallel at both targets, and B's are turned from A's by the same angle $\theta$ at
-both. Write assignments as (A's target, B's target).
+The simplest bad equilibrium is a swap. Robots A and B face two equally weighted targets with
+identity priors. A sees target~1 well (strength $S$) and target~2 poorly ($W<S$); B is the
+reverse. B's views are turned from A's by the same angle $\theta$ at both targets.
 
 \begin{proposition}[Swap]\label{prop:swap}
-$(1,2)$ is optimal, with $G=2\ln(1+S)$. The swap $(2,1)$ scores $2\ln(1+W)$ and is an
-equilibrium iff
+Each robot on its strong target is optimal, with $G=2\ln(1+S)$. The swap, each on its weak
+target, gets $2\ln(1+W)$ and is an equilibrium iff
 \begin{equation}\label{eq:window}
-  \cos^2\theta\ \ge\ \frac{(1+W)(S-W)}{SW}.
+  \cos^2\theta\ \ge\ \frac{(1+W)(S-W)}{SW},
 \end{equation}
-With aligned views it is an equilibrium iff $S\le W^2+W$.
+which for aligned views reads $S\le W^2+W$.
 \end{proposition}
-
-\begin{proof}
-Both robots on one target reduce the cost by less than $2\ln(1+S)$, by \cref{lem:pair}. From
-the swap, A moving to target~1 changes $J$, and so its own cost, by
-$2\ln(1+W)-\ln[(1+S)(1+W)-SW\cos^2\theta]$, which is at least zero iff \eqref{eq:window} holds.
-B's move is the mirror image.
-\end{proof}
-
-With $S=19$ and $W=4$ the swap earns $54\%$ of the optimum. The scene has curvature
-$c\approx0.89$, so \cref{thm:curvature} guarantees $53\%$, and the swap sits just above it. Put
-T1, A, B, T2 on a line, with noise variance growing as squared range, and the scene is physical.
-Geometry decides whether the swap survives: turning B's views by $6.6^\circ$ makes it unstable.
-The worse the equilibrium, the narrower its window, $6.6^\circ$ at $54\%$ but $24^\circ$ at $63\%$
-($S=8$, $W=3$).
 % P: test_swapped_scene, test_swapped_scene_curvature, test_line_scene_realizes_swapped_scene
+
+\noindent\emph{Why:} a robot leaving the swap joins the other robot on its strong target, and by
+\cref{lem:pair} the overlap there can eat the gain. At $S=19$, $W=4$ the swap gets $54\%$ of the
+optimum, just above the $53\%$ that the curvature $c\approx0.89$ guarantees. Geometry decides
+whether it survives: turning B's views by $6.6^\circ$ removes it. The worse the equilibrium, the
+narrower this window: $6.6^\circ$ at $54\%$, but $24^\circ$ at $63\%$ ($S=8$, $W=3$).
 % P: test_swapped_window, test_wider_window_for_a_milder_swap, test_swap_needs_strong_below_w_squared_plus_w
 
 \begin{theorem}[Tightness]\label{thm:tight}
-For every $c\in(0,1)$ there is a scene with two robots, two targets and aligned range sensors
-whose objective has total curvature $c$ and which has a pure equilibrium earning exactly
-$G(\astar)/(1+c)$.
+For every $c\in(0,1)$ there is a scene with two robots, two targets and aligned range sensors,
+with curvature $c$ and a Nash equilibrium that gets exactly $G(\astar)/(1+c)$.
 \end{theorem}
 
-\begin{proof}
-Take the aligned swap with $S=W^2+W$, a weak equilibrium earning $1/r$ of the optimum, with
-$r=\ln(1+W+W^2)/\ln(1+W)$. Every observation shares its target with one other. Added last, a weak
-view keeps a fraction $2-r$ of its value alone and a strong view $1/r$. Since $(2-r)\,r\le1$,
-$c=r-1$, and the swap earns exactly $1/(1+c)$. As $W$ runs over $(0,\infty)$, $r$ runs
-continuously from $1$ to $2$.
+\begin{proof}[Idea]
+Take the aligned swap at $S=W^2+W$, where it is only just an equilibrium. With
+$r=\ln(1+W+W^2)/\ln(1+W)$, a weak view added last keeps $2-r$ of its solo value and a strong one
+$1/r$, so $c=r-1$, and the swap gets $1/r=1/(1+c)$. As $W$ runs from $0$ to $\infty$, $c$ covers
+$(0,1)$.
 \end{proof}
 % Q: test_curvature_bound_is_tight_for_aligned_range_sensors, test_swap_curvature_closed_form
 
-So for range sensing curvature alone sets the worst case, and as $W\to\infty$ Vetta's half is
-tight too. But the tight scenes need exact alignment, and any misalignment beyond a window that
-closes as the equilibrium worsens removes them.
+So for range sensing, curvature alone sets the worst case. But those worst cases need exact
+alignment: tilt the views past a window that shrinks as the equilibrium worsens, and they're gone.
 
 \subsection{Cheaper feedback}\label{sec:feedback-analysis}
 
 \begin{proposition}[Count only~\cite{milchtaich1996}]\label{prop:count}
-Under count-only feedback a robot's cost depends only on its target $j$ and on $n_j$, and it
-rises as $n_j$ grows. This is a singleton congestion game with player-specific costs, so a pure
-equilibrium exists and from every assignment some path of best replies reaches one: the game is
-weakly acyclic.
+Under count-only feedback a robot's cost depends only on its target and on how many robots share
+it, and rises with that number: a congestion game. So a Nash equilibrium exists, and some path of
+best replies reaches it from anywhere.
 \end{proposition}
 % Q: test_count_only_always_has_an_equilibrium, test_count_only_rewards_fall_with_crowding
 
-Such games need not have a potential, and their equilibria have no efficiency guarantee at all.
-The cause is unequal robots, not geometry.
+Such games needn't have a potential, and their equilibria have no efficiency guarantee at all.
+The culprit is robots that differ.
 
 \begin{proposition}[Blocking]\label{prop:blocking}
-Two equally weighted targets have identity priors. Robot S adds $A\ge1$ at target~1 and $1$ at
-target~2, robot W adds $\varepsilon>0$ at both, and the lines of sight are arbitrary. Under
-count-only feedback, W at target~1 and S at target~2 is a strict equilibrium earning
-\[
-  \frac{\ln2+\ln(1+\varepsilon)}{\ln(1+A)+\ln(1+\varepsilon)}
-\]
-of the optimum, which tends to zero as $A\to\infty$ and $\varepsilon\to0$.
+Two equal targets have identity priors. Robot S adds $A\ge1$ at target~1 and $1$ at target~2;
+robot W adds a tiny $\varepsilon$ at both. Under count-only feedback, W on target~1 and S on
+target~2 is a strict equilibrium that gets
+$[\ln2+\ln(1+\varepsilon)]/[\ln(1+A)+\ln(1+\varepsilon)]$ of the optimum, which goes to zero as $A$
+grows.
 \end{proposition}
-
-\begin{proof}
-Alone at target~2, S's cost is $-\ln2$; beside W at target~1 it would expect
-$-\ln[(1+2A)/(1+A)]>-\ln2$. Alone at target~1, W's cost is $-\ln(1+\varepsilon)$; beside S it
-would expect $-\ln[(1+2\varepsilon)/(1+\varepsilon)]>-\ln(1+\varepsilon)$. No assignment reduces
-the cost by more than the sum of each robot's best value alone, $\ln(1+A)+\ln(1+\varepsilon)$, and S at target~1 with W at target~2
-attains it.
-\end{proof}
 % P: test_count_only_blocking, test_count_only_blocking_falls_below_half
 
-S assumes W duplicates its own strong view, so it values the shared target below $\ln2$, though
-it would add almost $\ln(1+A)$ there. At $A=99$ the blocking equilibrium earns $15\%$ of the
-optimum, against the half that exact feedback guarantees.
+\noindent\emph{Why:} S assumes W is a copy of itself, so it thinks joining target~1 would add only
+$\ln[(1+2A)/(1+A)]<\ln2$, though it would really add almost $\ln(1+A)$. W, for its part, would
+add less beside S. At $A=99$ this equilibrium gets $15\%$ of the optimum, against the half that
+exact feedback guarantees.
 
 \begin{proposition}[Own only]\label{prop:own}
-Under own-only feedback each robot's best target is dominant, and the share of the optimum can
-go to zero. Take $N$ robots of strength $s$ whose views are aligned at every target, $M=N$
-targets with identity priors, $w_1=1+\varepsilon$ and $w_j=1$ otherwise. Every robot picks
-target~1, and as $\varepsilon\to0$ the team earns
+Under own-only feedback each robot simply picks its best target, ignoring the others. With $N$
+equal robots of strength $s$, aligned views and $N$ targets, one slightly heavier, all pile onto
+the heavy one and get
 \begin{equation}\label{eq:own-collapse}
   \frac{\ln(1+Ns)}{N\ln(1+s)}
 \end{equation}
-of the optimum.
+of the optimum, which goes to zero as $N$ grows.
 \end{proposition}
-
-\begin{proof}
-The cost ignores the others, so target~1 is dominant for every robot. All robots there reduce
-the cost by $(1+\varepsilon)\ln(1+Ns)$, one robot per target by $(N+\varepsilon)\ln(1+s)$, and no
-assignment by more than $N(1+\varepsilon)\ln(1+s)$.
-\end{proof}
 % P: test_own_only_collapse_closed_form, test_own_only_collapse_matches_enumeration
 % Q: test_own_only_equilibria_are_dominant_choices
 
 At $s=9$ and $N=10$ that is $0.20$. The two cheap models fail on different scenes
 (\cref{tab:feedback}). Count only assumes full overlap, so it splits robots even when their views
-are perpendicular. Own only assumes none, so it stacks them even when their views are aligned.
+are perpendicular. Own only assumes none, so it stacks them even when they're aligned.
 % P: test_feedback_table, test_feedback_table_rounded
 
 \begin{table}[t]
 \centering
-\caption{Equilibrium cost reduction of the two-robot example under each feedback model, by the
-angle between the robots' views of target~1, with its share of the optimum.}\label{tab:feedback}
+\caption{The two-robot example's equilibrium under each feedback model: cost reduction, and its
+share of the optimum.}\label{tab:feedback}
 \small
 \begin{tabular}{@{}lrr@{}}
   \toprule
@@ -278,48 +227,28 @@ angle between the robots' views of target~1, with its share of the optimum.}\lab
 \end{tabular}
 \end{table}
 
-Strength-sum feedback keeps the aligned pretense but prices co-observers at their true
-strengths. That drops the error behind blocking. Let
-$\hat G(a)=\sum_jw_j\ln\big(1+\sum_{i:a_i=j}\alpha_{ij}\big)$.
-
-\begin{proposition}[Aligned surrogate]\label{prop:surrogate}
-(i)~Each robot's strength-sum cost is $-[\hat G(a)-\hat G(a_{-i})]$, so $-\hat G$ is an exact
-potential. (ii)~$\tfrac12G(a)\le\hat G(a)\le G(a)$, with equality on the right iff every
-target's views are aligned. (iii)~A strength-sum cost is never below the exact one.
-\end{proposition}
-
-\begin{proof}
-(i) is direct. (ii)~In the prior's metric target $j$'s information is $I+M$ with
-$\operatorname{tr}M=\sum_k\alpha_{kj}$, and the eigenvalues $\lambda_1,\lambda_2\ge0$ of $M$
-satisfy $1+\lambda_1+\lambda_2\le(1+\lambda_1)(1+\lambda_2)\le(1+\lambda_1+\lambda_2)^2$, with
-the left side tight iff $M$ has rank one. (iii)~follows from the matrix determinant lemma and
-Cauchy--Schwarz.
-\end{proof}
+Strength-sum feedback keeps the pretense that views align but uses the teammates' true strengths,
+which removes the error behind blocking. Let
+$\hat G(a)=\sum_jw_j\ln\big(1+\sum_{i:a_i=j}\alpha_{ij}\big)$ be the reduction if every target's
+views were aligned. Strength-sum costs are exactly the marginal costs of $-\hat G$, so $-\hat G$ is
+a potential. Also $\tfrac12G\le\hat G\le G$, and a strength-sum robot never overrates what it
+adds, so it errs toward spreading out.
 % Q: test_strength_sum_is_exact_when_views_align, test_aligned_gain_is_an_exact_potential,
 %    test_aligned_gain_sits_between_half_and_all_of_the_gain, test_strength_sum_never_overstates_a_contribution
 
-So a strength-sum robot never overvalues a shared target and errs toward spreading out, and
-log-linear learning still has a potential to minimize, though it is $-\hat G$, not $J$.
-
 \begin{theorem}[Strength sums]\label{thm:strength}
-Let $\hat c$ be the total curvature of $\hat G$ and $\rho=\max_a\hat G(a)/G(\astar)\in[\tfrac12,1]$.
-Under strength-sum feedback every CCE $\sigma$ earns
-\[
-  \E_{a\sim\sigma}[G(a)]\ \ge\ \frac{\rho}{1+\hat c}\,G(\astar)\ \ge\ \tfrac14\,G(\astar),
-\]
-and the maximizer $\hat a$ of $\hat G$ earns $G(\hat a)\ge\rho\,G(\astar)$.
+Let $\hat c$ be the curvature of $\hat G$ and $\rho=\max_a\hat G(a)/G(\astar)\in[\tfrac12,1]$.
+Under strength-sum feedback every CCE gets
+$\E[G(a)]\ge\frac{\rho}{1+\hat c}\,G(\astar)\ge\tfrac14\,G(\astar)$.
 \end{theorem}
 
-\begin{proof}
-$\hat G$ is monotone and submodular, since each term is concave in a sum of nonnegative
-strengths, and strength-sum costs are minus its marginal contributions, as exact costs are of
-$G$'s. The proof of \cref{thm:curvature}
-then gives $\E[\hat G(a)]\ge\hat G(\hat a)/(1+\hat c)$, and $G\ge\hat G$, $\hat c\le1$ and
+\begin{proof}[Idea]
+\Cref{thm:curvature} applies to $\hat G$ as it stands, and $G\ge\hat G$, $\hat c\le1$,
 $\rho\ge\frac12$ do the rest.
 \end{proof}
 % Q: test_strength_sum_equilibria_meet_their_bound, test_aligned_curvature_matches_its_definition
 
-On the blocking scene S would now expect to add $\ln[1+A/(1+\varepsilon)]$ beside W, more than $\ln2$
-whenever $A>1+\varepsilon$, so blocking disappears. On the herding scene the views are aligned,
-so strength sums are exact there and optimal.
+On the blocking scene, S now sees that it would add $\ln[1+A/(1+\varepsilon)]$ beside W, more than
+$\ln2$, so blocking disappears. On the piling-up scene views are aligned, so strength sums are
+exact there.
 % Q: test_strength_sum_lifts_count_only_blocking, test_strength_sum_is_optimal_on_the_herding_scene

@@ -32,17 +32,16 @@
 \maketitle
 
 \begin{abstract}
-Robots that localize targets with range sensors have to decide who watches what. We set this up
-as a game with tools that already exist. The team's cost is the weighted log-volume of the
-targets' error ellipses, and each robot is charged the change it causes in that cost, which makes
-the team cost an exact potential. We then work out what the standard guarantees give for range
-sensing. Two range views of a target add up exactly when they are orthogonal in the metric of its
-prior, and otherwise overlap. That overlap sets the curvature $c$ of the problem, so every coarse
-correlated equilibrium achieves at least $1/(1+c)$ of the best cost reduction. The bound is tight, but the scenes that reach it are fragile, and
-log-linear learning leaves their bad equilibria within a few hundred rounds. Cheaper feedback is
-where the real loss is: on random scenes, a robot told only how many teammates share its target
-does worse than one told nothing about them. We carry the game onto a patrol with moving targets,
-check its predictions against a filter, and let robots be unsure of their own positions.
+A team of robots measuring distances to targets has to decide who watches what. Two robots
+looking at a target from the same direction learn almost the same thing; from different
+directions, they learn much more. We set this up as a game with standard tools. The team's cost
+is how uncertain it still is about the targets, and each robot is charged the change it makes to
+that cost, which makes this a potential game: when a robot lowers its own cost, it lowers the
+team's. How much views can overlap sets a number $c$, and every equilibrium then gets at least
+$1/(1+c)$ of the best possible reduction. The bad cases are rare, fragile and easy for the robots
+to learn their way out of. The real loss comes from cheap feedback: a robot told only how many
+teammates share its target does worse than one told nothing. The picture holds on patrol, with
+moving targets, against a real estimator, and with robots unsure of where they are.
 \end{abstract}
 
 \input{sections/introduction}

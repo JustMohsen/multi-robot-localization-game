@@ -1,32 +1,23 @@
 \section{Tools we build on}\label{sec:background}
 
-\emph{Potential games for assignment and sensing.} Arslan, Marden and Shamma~\cite{arslan2007}
-set up vehicle--target assignment as a potential game by paying each vehicle its marginal
-contribution, Wolpert and Tumer's wonderful life utility~\cite{wolpert2001}. Choi and
-Lee~\cite{choi2014} pay each sensor the mutual information its measurement adds given the
-others', the same reward for mutual information, and include range-only tracking among their
-examples, and reach equilibria with joint strategy fictitious play~\cite{marden2009jsfp}. Lee,
-Park and Choi~\cite{lee2018} make it non-myopic. Our game is theirs, with
-linearized range measurements of Gaussian targets, stated in costs. Li and
-Marden~\cite{li2013} treat such games as a design tool for distributed optimization.
+\emph{Potential games.} Monderer and Shapley~\cite{monderer1996} introduced potential games.
+Arslan, Marden and Shamma~\cite{arslan2007} used them for vehicle--target assignment, charging
+each vehicle its marginal effect on the team, Wolpert and Tumer's wonderful life
+utility~\cite{wolpert2001}, and Li and Marden~\cite{li2013} use such games as a design tool for
+distributed optimization. Choi and Lee~\cite{choi2014} built the same game for information
+gathering, range-only tracking included, and reached equilibria with joint strategy fictitious
+play~\cite{marden2009jsfp}; Lee, Park and Choi~\cite{lee2018} plan further ahead. Our game is
+theirs, with linearized range measurements, stated in costs.
 
-\emph{Efficiency.} Information gain is submodular when measurements are conditionally
-independent given the target~\cite{krause2005,krause2008}. For submodular welfare,
-Vetta~\cite{vetta2002} bounds every equilibrium by half the optimum, and Roughgarden's
-smoothness argument~\cite{roughgarden2009} extends such bounds to coarse correlated equilibria.
-Curvature sharpens the greedy guarantee to $1/(1+c)$~\cite{conforti1984}, and Konda et
-al.~\cite{konda2024} get the same factor for equilibria when a resource's value depends only on
-how many agents share it. For that count-based case, Paccagnan, Chandan and
-Marden~\cite{paccagnan2020,chandan2021} design the best sharing rules by linear
-programming. The
-locally greedy bound of Fisher, Nemhauser and Wolsey~\cite{fisher1978} covers play over many
-epochs.
+\emph{How good equilibria are.} Information gain has diminishing returns, or is submodular,
+when measurements are independent given the target~\cite{krause2005,krause2008}. For such
+problems Vetta~\cite{vetta2002} shows every equilibrium gets half the optimum,
+Roughgarden~\cite{roughgarden2009} extends this to what no-regret learners reach, and curvature
+sharpens it to $1/(1+c)$~\cite{conforti1984,konda2024}. Paccagnan, Chandan and
+Marden~\cite{paccagnan2020,chandan2021} design the best ways to share a cost among players, and
+Fisher, Nemhauser and Wolsey~\cite{fisher1978} cover decisions made over many rounds.
 
-\emph{Range geometry and planning.} Mart\'{\i}nez and Bullo~\cite{martinez2006} show that the
-best placements of range sensors spread their lines of sight. Atanasov et
-al.~\cite{atanasov2015} plan non-myopic sensing trajectories by decentralized coordinate
-descent.
-
-\emph{Learning.} Payoff-based log-linear learning~\cite{marden2012} and sample experimentation
-dynamics~\cite{marden2009payoff} need only each robot's own payoff. The first selects
-optimizers of the potential, and the second reaches pure equilibria of weakly acyclic games.
+\emph{Learning and sensing.} Log-linear learning~\cite{marden2012} and sample
+experimentation~\cite{marden2009payoff} need only each robot's own cost. Mart\'{\i}nez and
+Bullo~\cite{martinez2006} show that good range-sensor placements spread their lines of sight,
+and Atanasov et al.~\cite{atanasov2015} plan sensing paths ahead.

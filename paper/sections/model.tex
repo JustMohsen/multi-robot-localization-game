@@ -1,77 +1,72 @@
-\section{Model}\label{sec:model}
+\section{Setup}\label{sec:model}
 
-\subsection{Targets, robots and measurements}
+\subsection{Robots, targets and ranges}
 
-$N$ robots sit at known positions $p_1,\dots,p_N\in\R^2$, and $M$ static targets have unknown
-positions $x_j\in\R^2$, Gaussian priors $\mathcal N(\mu_j,P_{0,j})$ with information
-$\Lambda_{0,j}=P_{0,j}^{-1}$, and weights $w_j>0$. Each robot watches one target: robot $i$
-picks $a_i\in[M]$, and $a=(a_1,\dots,a_N)$ is an \emph{assignment}.
+$N$ robots sit at known positions $p_i\in\R^2$, and $M$ targets sit at unknown positions
+$x_j\in\R^2$. The team starts with a Gaussian belief about each target, mean $\mu_j$ and
+covariance $P_{0,j}$, and each target has an importance weight $w_j>0$. Each robot watches one
+target: robot $i$ picks $a_i\in[M]$, and $a=(a_1,\dots,a_N)$ is an \emph{assignment}.
 
-Robot $i$ watching target $j$ measures range, $z_{ij}=\lVert x_j-p_i\rVert+v_{ij}$, with
-independent noise $v_{ij}\sim\mathcal N(0,\sigma_{ij}^2)$. Linearized at the prior mean, with
-unit line of sight $u_{ij}=(\mu_j-p_i)/\lVert\mu_j-p_i\rVert$, it adds rank-one information
+A robot watching a target measures the distance to it, with Gaussian noise of standard deviation
+$\sigma_{ij}$ that grows with distance, $\sigma_{ij}=\sigma_{\mathrm{ref}}\,d_{ij}/d_{\mathrm{ref}}$.
+Near the current guess, that range only tells the team about the target's position along the
+line of sight $u_{ij}=(\mu_j-p_i)/\lVert\mu_j-p_i\rVert$. In information form it adds
 \begin{equation}
-  I_{ij}=s_{ij}\,u_{ij}u_{ij}^\T,\qquad s_{ij}=\sigma_{ij}^{-2}.
+  I_{ij}=s_{ij}\,u_{ij}u_{ij}^\T,\qquad s_{ij}=\sigma_{ij}^{-2},
 \end{equation}
-The linearization holds when the prior is small next to the range. Our scenes keep that ratio
-at or below $0.2$, and \cref{sec:estimation} checks what it costs. In geometric scenes the noise
-grows with range, $\sigma_{ij}=\sigma_{\mathrm{ref}}\,d_{ij}/d_{\mathrm{ref}}$. Target $j$ ends
-up with information
+precision $s_{ij}$ in one direction and nothing across it. This linearization holds when a
+target's uncertainty is small next to its distance; \cref{sec:estimation} checks it. After the
+assignment, target $j$'s information is
 \begin{equation}\label{eq:posterior}
-  \Lambda_j(a)=\Lambda_{0,j}+\sum_{i:\,a_i=j}I_{ij}.
+  \Lambda_j(a)=\Lambda_{0,j}+\sum_{i:\,a_i=j}I_{ij},\qquad\Lambda_{0,j}=P_{0,j}^{-1}.
 \end{equation}
 
 \subsection{Team cost and game}
 
-The team's cost is the weighted log-volume of the targets' posterior uncertainty,
+The team cost measures how uncertain the team still is,
 \begin{equation}\label{eq:cost}
   J(a)=\sum_{j=1}^M w_j\logdet\Lambda_j(a)^{-1},
 \end{equation}
-the D-optimal design criterion, which can be computed before anything is measured. The team
-wants it small. Write $J(a)=J_0-G(a)$, with $J_0$ the cost of the priors and
+the weighted log-area of the targets' uncertainty ellipses, a standard design criterion
+(D-optimality). Mostly we talk about how much an assignment improves on the starting cost $J_0$,
+the \emph{reduction}
 \begin{equation}\label{eq:objective}
-  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big]
+  G(a)=J_0-J(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big],
 \end{equation}
-the cost reduction. Each term of $G$ is twice the log of how much a target's ellipse shrinks in
-area, and twice the mutual information between the target and its ranges. A log-volume has no
-natural zero, so ratios of $J$ mean nothing, and we measure an assignment by the share of the
-best reduction it achieves, $G(a)/G(\astar)$ with $\astar\in\arg\min_aJ(a)$. We call this its
-share of the optimum.
+which is also twice the information the ranges carry about the targets. A log-area has no
+natural zero, so we judge an assignment by the share of the best reduction it gets,
+$G(a)/G(\astar)$ with $\astar$ minimizing $J$, and call that its share of the optimum.
 
-It helps to treat $G$ as a set function. Let $V=[N]\times[M]$ hold every robot--target
-observation, and define $G(X)$ for $X\subseteq V$ by \eqref{eq:objective} with the observations
-in $X$ added. An assignment picks one observation per robot, $S(a)=\{(i,a_i):i\in[N]\}$, a
-basis of a partition matroid. $J(a_{-i})$ and $G(a_{-i})$ are the cost and reduction with robot
-$i$ left out.
-
-The robots are the players and the targets their actions. Each robot is charged its marginal
-cost, the change it causes in the team's cost,
+The robots are the players and the targets their actions. Robot $i$ is charged its
+\emph{marginal cost}, the change its presence makes to the team cost,
 \begin{equation}\label{eq:wlu}
-  J_i(a)=J(a)-J(a_{-i})=-\big[G(a)-G(a_{-i})\big],
+  J_i(a)=J(a)-J(a_{-i}),
 \end{equation}
-the wonderful life utility~\cite{wolpert2001} in cost form. It is never positive: $-J_i(a)$ is
-the information robot $i$ adds. An assignment is a pure Nash equilibrium if no robot lowers its
-cost by switching alone. A distribution $\sigma$ over assignments is a coarse correlated
-equilibrium (CCE) if $\E_{a\sim\sigma}[J_i(a)]\le\E_{a\sim\sigma}[J_i(a_i',a_{-i})]$ for every
-$i$ and $a_i'$. CCE contain the pure and mixed equilibria, and no-regret learners converge to
-them.
+where $a_{-i}$ leaves robot $i$ out. It is never positive: $-J_i$ is the information robot $i$
+adds. An assignment is a \emph{Nash equilibrium} if no robot can lower its own cost by switching
+target alone. We also use \emph{coarse correlated equilibria} (CCE), randomized outcomes in which
+no robot expects to do better by always playing one fixed target:
+$\E[J_i(a)]\le\E[J_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE include the Nash equilibria,
+and they are what no-regret learners settle into. For the analysis we also treat $G$ as a
+function of the set of robot--target observations in use, out of all of them,
+$V=[N]\times[M]$.
 
 \subsection{Feedback models}\label{sec:feedback-models}
 
-The exact cost \eqref{eq:wlu} needs to know how a robot's view overlaps with its
-co-observers'. A fusion node at each target could send back their summed information matrix,
-three numbers. We also try three cheaper costs. Each pretends that every view of the robot's
-target is aligned with its own, which makes views of strengths $\alpha_1,\dots,\alpha_n$ worth
-$w_j\ln(1+\sum_k\alpha_k)$ together, with $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$, and charges
-the robot minus what its view then adds. They differ only in what they assume about the
-co-observers.
+To compute its exact cost, a robot needs to know how its view overlaps with those of the other
+robots on its target: three numbers per target, the summed information matrix, which a fusion
+node could send back. We also try three cheaper versions. Each pretends that all views of a
+target point the same way as the robot's own, so $n$ views of strengths
+$\alpha_1,\dots,\alpha_n$ are worth $w_j\ln(1+\sum_k\alpha_k)$ together, where
+$\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$ is a view's strength against the prior. They differ
+in what they assume about the teammates.
 
 \begin{center}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lll@{}}
   \toprule
-  Feedback & Cost of robot $i$ at $j=a_i$ & Co-observers \\
+  Feedback & Cost of robot $i$ at $j=a_i$ & Teammates \\
   \midrule
   Exact & $J(a)-J(a_{-i})$ & True geometry \\
   Strength sum & $-w_j\ln\big(1+\frac{\alpha_{ij}}{1+A_{-i}}\big)$ & Aligned, true $\alpha$ \\
@@ -81,8 +76,6 @@ co-observers.
 \end{tabular}
 \end{center}
 
-\noindent Strength-sum feedback sends the co-observers' true summed strength
-$A_{-i}=\sum_{k\ne i:\,a_k=j}\alpha_{kj}$, one number per target. Count-only feedback sends their
-number $n_j-1$, as if each duplicated robot $i$. Own-only feedback sends nothing, as if robot $i$
-were alone. Under every model the robots play the game their costs define, and the team is
-scored by $J$.
+\noindent Strength sum sends the teammates' true total strength $A_{-i}$. Count only sends how
+many they are, $n_j-1$, as if each were a copy of robot $i$. Own only sends nothing, as if robot
+$i$ were alone. Whatever the feedback, the team is scored by $J$.
