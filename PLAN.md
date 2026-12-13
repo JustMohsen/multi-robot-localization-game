@@ -7,7 +7,7 @@ Seven core phases against the locked scope in [SCOPE.md](SCOPE.md), inside the f
 All twelve phases are done and pushed. Phases 1–7 finished on 2026-12-11; Phases 8–12 ran on 2026-12-12, and every judgment call they needed is logged in [DECISIONS.md](DECISIONS.md) for review. Two departures from this plan:
 
 - Phase 12's landmark patrol was dropped at its gate, and F11 (c) shows the stag hunt's escape time instead (DECISIONS, Phase 12, entry 1).
-- No supplement was split out. Every proof stayed short enough for the paper, which now runs to 18 pages plus references; whether to cut it to a shorter main text is open.
+- No supplement was split out. After the first review the paper was cut by about 40%, from 18 pages plus references to about 11½, and F2, F4 and F8 left it (DECISIONS, Review cut).
 
 ## Deliverables
 
@@ -18,15 +18,15 @@ All twelve phases are done and pushed. Phases 1–7 finished on 2026-12-11; Phas
 | ID | Content | Phase |
 | --- | --- | --- |
 | F1 | Scene maps: two-robot example, aligned vs perpendicular, ellipses before and after | 6 |
-| F2 | Crossover phase diagram in $(\theta,\rho)$: analytic boundary, enumerated points | 3 |
+| F2 | Crossover phase diagram in $(\theta,\rho)$: analytic boundary, enumerated points (out of the paper since the review cut) | 3 |
 | F3 | Worst-equilibrium share of the optimum vs curvature, random scenes, against $1/(1+c)$ and $\tfrac12$ | 3 |
-| F4 | How bad the swapped equilibrium is vs the misalignment it survives | 3 |
+| F4 | How bad the swapped equilibrium is vs the misalignment it survives (out of the paper since the review cut) | 3 |
 | F5 | Learning curves: 2 learners × 2 feedback models, swapped and random scenes | 4 |
 | F6 | Feedback comparison table and own-observation collapse vs $N$; the repaired feedback joins in Phase 8 | 3, 8 |
 | F7 | Patrol: team information over time, per-epoch share against $1/(1+c_k)$, herding, by feedback model | 5 |
 | V1 | Patrol video, exact and own-observation feedback on one map, 8 epochs (locked) | 6 |
 | V2 | Static swapped-equilibrium clip: 2 learners × 2 feedback models | 6 |
-| F8 | Utility design: worst-case efficiency vs $N$ by reward rule; the designed count-only reward on random scenes | 9 |
+| F8 | Utility design: worst-case efficiency vs $N$ by reward rule; the designed count-only reward on random scenes (out of the paper since the review cut) | 9 |
 | F9 | Estimator check: predicted vs empirical ellipses, realized over predicted gain vs prior size, patrol | 10 |
 | F10 | Moving-target patrol, 25 epochs, by feedback model | 11 |
 | V3 | Moving-target patrol video, 25 epochs: the long cut of V1 | 11 |

@@ -1,71 +1,56 @@
 \section{Predicted and realized information}\label{sec:estimation}
 
-Every gain so far is a prediction: each range is linearized at its target's prior mean. We
-check the predictions against an estimator. True targets are drawn from their priors, ranges
-are simulated with the noise of \cref{sec:model} at the true range, and each target is estimated
-by Gauss--Newton on its posterior, an iterated EKF, with its covariance taken at the estimate.
-Over many trials the estimates' errors $e$ give the realized gain
-$\ln\det P_0-\ln\det\E[ee^\T]$. Each trial also runs a linear twin: the Kalman filter on ranges
-that are exactly linear at the prior mean, with the same target and noise. The twin's error
-covariance is the predicted one, so comparing the two empirical covariances cancels most of the
-sampling error.
+Every gain so far is a prediction, linearized at the prior mean. To check it, we draw true
+targets from their priors, simulate ranges at the true range, and estimate each target with an
+iterated EKF. Over many trials the errors $e$ give the realized gain
+$\ln\det P_0-\ln\det\E[ee^\T]$. Each trial also runs a linear twin on the same draws, which
+cancels most of the sampling error.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f9_estimator.pdf}
+\caption{Predicted against realized information. (a,b)~Errors of the iterated EKF for R1 of
+\cref{fig:scene} alone on T1, under a $1\,$m and a $3\,$m prior, with the predicted (dashed) and
+empirical (solid) $95\%$ ellipses; in (a) they coincide. (c)~Realized over predicted gain of one
+range of strength $\alpha$ against the prior's sag over the noise, $\beta$. Circles: Monte Carlo;
+lines: \eqref{eq:sag}. (d)~The reference patrol of \cref{fig:patrol} on simulated ranges, as
+ratios to the game's prediction: ranges as taken along the paths, and the information realized
+open loop and with the estimator in the loop.}
+\label{fig:estimator}
+\end{figure*}
 
 A range curves across a wide prior. A target offset by $t$ across the line of sight lies
-$t^2/(2d)$ farther away than the linearization says. Starting from the prior mean, Gauss--Newton
-cannot learn $t$ from a single range, whose gradient in $t$ vanishes there, so the offset passes
-into the radial estimate, shrunk by $\alpha/(1+\alpha)$. For an isotropic prior of standard
-deviation $\sigma_0$ the radial error gains second moment
-$\big(\frac{\alpha}{1+\alpha}\big)^2\frac{3\sigma_0^4}{4d^2}$, and the realized gain falls short
-of $\ln(1+\alpha)$ by about
+$t^2/(2d)$ farther away than the linearization says, and a single range can't tell, so the
+offset leaks into the radial estimate. For an isotropic prior of standard deviation $\sigma_0$,
+the realized gain falls short of $\ln(1+\alpha)$ by about
 \begin{equation}\label{eq:sag}
   \ln\!\Big(1+\frac{3\alpha^2}{4(1+\alpha)}\frac{\sigma_0^2}{d^2}\Big)\approx
   \ln\!\big(1+\tfrac34\beta^2\big),\qquad\beta=\frac{\sigma_0^2}{d\,\sigma},
 \end{equation}
-where $\sigma=s^{-1/2}$ is the range noise and the approximation holds for strong ranges. What
-matters is not the prior's size against the range, $\sigma_0/d$, but its sag across the range,
-$\sigma_0^2/d$, against the noise.
+with $\sigma=s^{-1/2}$ the range noise; the approximation holds for strong ranges. What matters
+is the prior's sag across the range, $\sigma_0^2/d$, against the noise.
 
-\Cref{fig:estimator}(c) tests \eqref{eq:sag} on a single range. For $\alpha=100$ it matches the
-Monte Carlo within two percentage points up to a loss of $46\%$, and for $\alpha=9$ within three;
-for $\alpha=1$ it understates the loss once $\beta$ exceeds $0.2$, where higher orders matter.
-The predicted gain is within $5\%$ of the realized one while $\beta$ stays below about $0.2$,
-$0.4$ and $0.6$ for $\alpha=1$, $9$ and $100$. The estimator's own covariance does not see the
-loss: it stays at the prediction, so the estimator grows overconfident, and at $\alpha=100$ and
-$\beta=1$ the mean NEES is $2.8$ against the honest $2$.
+For $\alpha=100$, \eqref{eq:sag} matches Monte Carlo within two percentage points up to a loss of
+$46\%$, and for $\alpha=9$ within three (\cref{fig:estimator}(c)). For $\alpha=1$ it understates
+the loss once $\beta$ passes $0.2$. The prediction stays within $5\%$ while $\beta$ is below
+about $0.2$, $0.4$ and $0.6$ for $\alpha=1$, $9$ and $100$. The filter's own covariance doesn't
+see the loss, so it grows overconfident: at $\alpha=100$ and $\beta=1$ its mean NEES is $2.8$
+against the honest $2$.
 % Q: test_small_priors_match_the_prediction, test_curvature_loss_predicts_the_monte_carlo,
 %    test_large_priors_make_the_estimator_overconfident
 % Script: experiments/f9_estimator.py
 
-The paper's scenes sit inside this regime. In \cref{fig:scene}, with $1\,$m priors, $10\,$m
-ranges and noise $1/3\,$m, $\beta=0.3$. R1 alone on T1 realizes $97\%$ of its predicted gain and
-the perpendicular pair $99\%$. Robots on opposite sides of a target cancel the curvature: an
-offset across their common line lengthens both ranges alike and leaves their difference
-unbiased, so an opposed pair realizes $99.8\%$. Under a $3\,$m prior R1 alone realizes $56\%$,
-and its errors bend along the arc of equal range (\cref{fig:estimator}(b)).
-% Q: test_opposed_views_cancel_the_curvature
-
-The patrol of \cref{sec:arc-patrol} also starts near $\beta=0.3$: the herd sees the heavy
-target's $1\,$m prior from $16\,$m, with six ranges per epoch. We replay the reference run's
-assignments on simulated ranges, taken along the paths through each robot's dwell rather than
-pooled at the epoch midpoint, and track every target with the iterated EKF
-(\cref{fig:estimator}(d)). The midpoint pooling is the larger approximation. While the robots
-sweep their arcs their views of a target spread in angle, so the ranges as taken predict up to
-$3\%$ more information in the first two epochs, and within $1\%$ afterwards. The realized
-information stays within $2\%$ of the midpoint prediction throughout and ends $0.5\%$ short,
-with mean NEES between $1.99$ and $2.10$. Moving targets (\cref{sec:moving}) are tracked as
-honestly: with every target drifting at $0.36\,$m/s and random-walking with
-$q=0.05\,\mathrm{m^2/s}$, the filter predicts along the nominal path before each epoch, its mean
-NEES stays within $0.2$ of $2$, and it realizes within $3\%$ of what the ranges as taken predict.
-% Q: test_a_robot_that_stands_still_takes_the_games_ranges,
-%    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly
-
-Last, we put the estimator in the loop: each epoch's game is linearized at the current estimates
-and posteriors instead of the prior means. The committed assignment then changes in $35\%$ of
-epochs, mostly late in the run, when the posteriors are tight and the best assignments close.
-Where it changes, the open-loop assignment earns a median $97\%$ of the committed one in the same
-game, and the team's realized information after $25$ epochs is the same within sampling error:
-$56.1$ nats in the loop against $56.0$ open loop, each with standard error $0.2$. The predicted
-rewards can be trusted while each prior sags less than about half the range noise across it;
-beyond that they overstate what the ranges deliver, by \eqref{eq:sag} for a single range.
-% Q: test_the_estimator_in_the_loop_starts_where_the_plan_does
-% Script: experiments/f9_estimator.py
+Our scenes sit inside this regime. In \cref{fig:scene}, $\beta=0.3$, and R1 alone on T1 realizes
+$97\%$ of its predicted gain. Robots on opposite sides of a target cancel the curvature, and an
+opposed pair realizes $99.8\%$. Under a $3\,$m prior R1 alone realizes $56\%$, and its errors bend
+along the arc of equal range (\cref{fig:estimator}(b)). Replaying the patrol's reference run on
+ranges taken along the paths (\cref{fig:estimator}(d)), the realized information stays within
+$2\%$ of the prediction and ends $0.5\%$ short, with mean NEES between $1.99$ and $2.10$. Moving
+targets are tracked as honestly, within $3\%$. With the estimator in the loop, linearizing each
+epoch at the current estimates, the committed assignment changes in $35\%$ of epochs, mostly late
+in the run when the best assignments are close, and the team ends with the same information
+within sampling error, $56.1$ against $56.0$ nats. So the predicted rewards can be trusted while
+each prior sags less than about half the range noise across it.
+% Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,
+%    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly,
+%    test_the_estimator_in_the_loop_starts_where_the_plan_does

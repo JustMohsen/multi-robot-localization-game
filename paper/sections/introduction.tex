@@ -1,66 +1,43 @@
 \section{Introduction}\label{sec:intro}
 
-Two robots have a clear view of a high-priority target. Should both observe it, or should one
-turn to a second target? A range measurement constrains a target's position along the line of
-sight. A second robot looking along the same line adds precision in that direction only; a robot
-looking from the side resolves the uncertainty across it. The right assignment depends on how
-much each view adds and on what the team gives up by leaving the other target alone.
+Two robots have a clear view of a high-priority target. Should both watch it, or should one
+turn to a second target? A range measurement pins a target down along the line of sight. A
+second robot looking along the same line only sharpens that direction, while a robot looking
+from the side resolves the direction across it. So the right call depends on how much each view
+adds and on what the team gives up elsewhere.
 
-A team can settle the assignment centrally, by searching all $M^N$ assignments of $N$ robots to
-$M$ targets or by a greedy approximation. A distributed team lets each robot choose, and game
-theory supplies the incentive. Pay each robot its marginal contribution to the team objective,
-and the objective becomes an exact potential: a robot that improves its own reward improves the
-team's by the same amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} built
-this game for information-maximizing sensor planning. Its equilibria need not be optimal,
-though. Information gain is submodular, so every equilibrium earns at least half the
-optimum~\cite{vetta2002}, and that is all the general theory promises.
+A central planner could search all $M^N$ assignments of $N$ robots to $M$ targets. A
+distributed team lets each robot choose, and game theory already has the tool for that. Pay each
+robot its marginal contribution to the team objective, and the objective becomes an exact
+potential: when a robot improves its own reward, it improves the team's by the same
+amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} built this game for
+information-gathering sensors. Its equilibria need not be optimal, but information gain is
+submodular, so every equilibrium earns at least half the optimum~\cite{vetta2002}.
 
-This paper asks what the geometry of sensing adds to that promise, for robots that localize
-targets with range sensors. Our contributions are the following.
+This report doesn't add new machinery. We take these tools, set them up for robots that
+localize targets with range sensors, and work out what they give. The setup is simple enough
+that most questions have closed-form answers, and every number in the paper comes from tested
+code. Here is what we find.
 \begin{itemize}
-  \item \emph{Geometry.} Two range views of a target add their information exactly when they
-    are orthogonal in the metric of its prior, and otherwise fall short (\cref{lem:pair}):
-    watching together is never better than watching apart. Angles count modulo $\pi$, and a
-    closed-form crossover angle decides when two robots should share a target
-    (\cref{prop:crossover}).
-  \item \emph{Efficiency.} Geometry sets the total curvature $c$ of the objective, and every
-    coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum
-    (\cref{thm:curvature}). The bound is tight for aligned range sensors at every
-    $c\in(0,1)$ (\cref{thm:tight}), but the tight equilibria need unequal robots
-    (\cref{prop:identical}) and survive only a narrow window of misalignment (\cref{prop:swap}), and on random scenes the worst equilibrium sits far above
-    the bound (\cref{sec:numerics}).
-  \item \emph{Feedback.} Two cheaper rewards tell a robot only how many teammates share its
-    target, or nothing about them. Both lose the guarantee: the first can block the optimum
-    (\cref{prop:blocking}), the second herds robots onto one target (\cref{prop:own}). On
-    random scenes the count-only reward is the worse of the two. Sending the co-observers'
-    summed strength instead, still one number per target, restores a potential and a guarantee
-    of a quarter of the optimum (\cref{thm:strength}), and recovers two thirds of count-only's
-    loss. Paid by equal shares instead, the count-only reward guarantees a tight $1/N$
-    (\cref{prop:equal-shares}) and beats summed strengths on random scenes.
-  \item \emph{Learning.} Equilibria near the bound are shallow (\cref{prop:shallow}), so
-    payoff-based learners escape them. Under exact feedback both learners we test leave the
-    worst equilibrium of the swapped scene for its optimum; under count-only feedback its
-    barrier is $23$ times deeper, and escape slows accordingly (\cref{sec:learning}).
-  \item \emph{Patrol.} Robots that replay the game as they drive keep every per-epoch bound,
-    and without sensor slew the epochs compose: per-epoch equilibria earn at least
-    $1/(2+c)$ of the best plan fixed in advance (\cref{prop:composition}). In simulation a
-    target becomes worth watching when a robot's view turns into a direction the team has not
-    yet seen (\cref{sec:patrol}). For moving targets the same holds for information about
-    their trajectories (\cref{cor:moving}), and the gap between feedback models persists.
-  \item \emph{Prediction.} An iterated extended Kalman filter on simulated ranges realizes the
-    predicted information while each prior sags across the line of sight by less than about
-    half the range noise (\cref{sec:estimation}).
-  \item \emph{Uncertain positions.} When robots are unsure of where they are, the potential
-    survives, and while each position enters one range so does submodularity
-    (\cref{lem:one-range}). A position used twice makes ranges complementary. Every CCE then
-    earns $\gamma^2/(1+\gamma^2)$ of the optimum for a diminishing-returns ratio $\gamma$
-    (\cref{prop:dr}), and a stag hunt has equilibria as bad as one likes (\cref{prop:stag}),
-    which learning leaves only when both robots move at once. On random scenes the worst
-    equilibrium barely moves (\cref{sec:pose}).
+  \item \emph{Geometry sets the price.} Two views of a target add up exactly when they are
+    orthogonal in the metric of its prior, and otherwise overlap (\cref{lem:pair}). The overlap
+    sets the curvature $c$ of the objective, and the standard argument then gives every coarse
+    correlated equilibrium $1/(1+c)$ of the optimum (\cref{thm:curvature}). Aligned scenes reach
+    the bound (\cref{thm:tight}), but their bad equilibria vanish under a few degrees of
+    misalignment, and random scenes sit far above it (\cref{sec:numerics}).
+  \item \emph{Feedback is the real cost.} Telling a robot only how many teammates share its
+    target can block the optimum (\cref{prop:blocking}), and on random scenes it does worse than
+    telling it nothing about them. Sending the teammates' summed strength restores a guarantee
+    (\cref{thm:strength}), and paying count-only rewards by equal shares does better still on
+    average (\cref{prop:equal-shares}).
+  \item \emph{Learning finds good equilibria.} Bad equilibria under exact feedback are shallow
+    (\cref{prop:shallow}), so log-linear learning leaves them within a few hundred rounds
+    (\cref{sec:learning}).
+  \item \emph{Extensions.} On patrol, per-epoch equilibria add up over the run, for moving
+    targets too (\cref{sec:patrol}). An iterated EKF realizes the predicted information while
+    priors stay small (\cref{sec:estimation}). Robots unsure of their own positions keep the
+    potential but can lose submodularity (\cref{sec:pose}).
 \end{itemize}
 
-\Cref{sec:related} places the work, \cref{sec:model} states the model, \cref{sec:analysis}
-proves the results, and \cref{sec:numerics,sec:learning,sec:patrol} test them by enumeration,
-learning and a patrol simulation. \Cref{sec:estimation} checks the predicted information against
-an estimator on simulated ranges, and \cref{sec:pose} lets the robots be unsure of where they
-are. Every number in the paper is produced by tested code.
+\Cref{sec:background} lists the tools, \cref{sec:model} sets up the game, \cref{sec:analysis}
+works out what the theory gives, and the rest checks it by enumeration and simulation.

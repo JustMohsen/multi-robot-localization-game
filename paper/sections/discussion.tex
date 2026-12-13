@@ -1,74 +1,31 @@
 \section{Discussion}\label{sec:discussion}
 
-\emph{What geometry buys.} For range sensing, curvature alone sets the worst case:
-\cref{thm:tight} attains the bound of \cref{thm:curvature}, so no argument from viewing
-geometry improves on it without first lowering $c$. The scenes that attain it are special,
-though. They need exactly aligned views and strongly unequal robots, since identical robots
-with aligned views have no bad equilibria (\cref{prop:identical}). Their bad equilibria vanish
-under a few degrees of misalignment, and those equilibria are shallow enough that log-linear
-learning leaves them within a few hundred rounds. On random scenes the worst equilibrium sits
-far above the bound. Under exact feedback, then, distributing the decision costs little in
-practice, and the bound is best read as a guarantee against adversarial geometry.
+\emph{Geometry.} For range sensing, curvature sets the worst case and the bound is tight. But the
+scenes that reach it need exactly aligned views and unequal robots, their bad equilibria vanish
+under a few degrees of misalignment, and learning leaves them within a few hundred rounds. With
+exact feedback, distributing the decision costs little in practice, and the bound is best read
+as a guarantee against adversarial geometry.
 
-\emph{Feedback is the real cost.} The exact reward needs only the posterior information at the
-robot's target, which a fusion node per target can return. The cheaper rewards replace it with
-an assumption about teammates, and a wrong assumption costs more than none: count-only feedback,
-which assumes every teammate duplicates a robot's own measurement, has a worse worst
-equilibrium than own-only feedback on $56\%$ of random scenes. The right single number repairs
-most of this. Strength-sum feedback sends the trace of the co-observers' information instead of
-their count, restores a potential, and guarantees a quarter of the optimum
-(\cref{thm:strength}). What it still lacks is direction: the loss it leaves, about a third of
-count-only's on random scenes, is what the other two numbers of the information matrix are
-worth. The rule matters as much as the number. Paid by equal shares instead of marginal
-contributions, count-only feedback averages more than strength sums on random scenes, though its
-guarantee fades as $1/N$ (\cref{prop:equal-shares}).
+\emph{Feedback.} The exact reward needs the information at the robot's target, which a fusion
+node per target can send back. The cheaper rewards replace it with an assumption about
+teammates, and a wrong assumption costs more than none. The right single number, the teammates'
+summed strength, repairs most of it. The right rule, equal shares, repairs more on average, with a
+weaker guarantee. What's left is direction, which is what the other two numbers of the
+information matrix are worth.
 
-\emph{Beyond uncertain positions.} \Cref{sec:pose} keeps the robots' positions independent a
-priori, so they correlate only through ranges to shared targets. Robots that range one another
-correlate them directly, and a robot's best action then depends on how well its teammates know
-where they are. Landmarks show the limit of per-epoch rewards most sharply. A range to a
-landmark nobody needs earns nothing in its own epoch and pays only later, through every range
-the robot then takes from the position it fixed. Myopic rewards never credit it, so a patrol
-that should visit landmarks needs rewards that look ahead, or a joint state carried across
-epochs that pays the landmark when its value arrives.
-
-\emph{Utility design.} When a target's welfare depends only on how many robots observe it, the
-linear programs of~\cite{paccagnan2020,chandan2021} settle the design question, but their worst
-cases rest on action sets that differ between robots. For robots that each pick one target, the
-marginal contribution is already optimal when the robots are identical and their views aligned
-(\cref{prop:identical}). Design pays where robots differ, which is also where count-only
-feedback fails, and there equal shares recover most of its loss (\cref{sec:design}). General
-geometry leaves the count-based class: a target's welfare depends on which robots share it and
-from which directions, and pairs no longer set the worst case. Whether a rule that knows the
-geometry can beat $1/(1+c)$ is still open. A natural candidate is the Shapley value of each
-target's gain among its observers, which reduces to equal shares for identical robots with
-aligned views.
-
-\emph{Limits of per-epoch guarantees.} On patrol every bound holds within an epoch, and without
-slew the epochs compose. Slew breaks the composition, because what an observation is worth then
-depends on the target the robot watched before. Myopic play also cannot plan for views that
-will open later: a robot about to see a target from a new angle might be better used elsewhere
-until then. Non-myopic planners~\cite{lee2018,atanasov2015} address this at higher cost. The
-patrol shows where feedback matters: in epochs whose information is large against the posterior
-along the directions it adds. With static targets the posterior eventually closes every
-direction. With moving targets process noise reopens them, and the gap between feedback models
-persists (\cref{sec:moving}).
-
-\emph{Wide priors.} The predicted rewards hold while each prior sags less than about half the
-range noise across it (\cref{sec:estimation}), which covers every scene here. Beyond that they
-overstate what the ranges deliver, and a team meeting targets with wide priors would need rewards
-computed from non-Gaussian beliefs.
+\emph{Limits.} Every patrol bound is per epoch. Slew breaks the composition, and myopic play
+can't plan for views that will open later, which non-myopic planners~\cite{lee2018,atanasov2015}
+handle at higher cost. The predicted rewards hold while priors sag less than about half the range
+noise; wider priors need non-Gaussian beliefs. Robots that range one another, or landmarks that
+pay off only in later epochs, need rewards that look ahead. And we haven't looked at whether a
+reward that knows the geometry, such as the Shapley value of each target's gain, can beat
+$1/(1+c)$.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Paying each robot its marginal contribution to the team's information gain gives a potential
-game whose efficiency, for range sensing, viewing geometry governs through the curvature of the
-objective. Every coarse correlated equilibrium earns at least $1/(1+c)$ of the optimum, and the
-bound is tight, but the equilibria that attain it are fragile and shallow, so exact feedback
-with payoff-based learning finds near-optimal assignments. The cheaper feedback models fail in
-opposite directions, and on random scenes the one that tells a robot more does worse. On patrol the per-epoch
-bounds hold throughout and, without slew, compose over the run, for moving targets once the run
-is scored by what the team learns about their trajectories. Robots unsure of where they are
-keep the potential, and their guarantee degrades with how far ranges stop having diminishing
-returns. Such ranges can make an equilibrium as bad as one likes, yet on random scenes the
-worst equilibrium barely moves. Non-myopic decisions are the next step.
+Known tools, put together, give a working setup. Pay each robot its marginal contribution to the
+team's information gain, and log-linear learning with exact feedback finds near-optimal
+assignments, as curvature predicts and geometry makes easy. The cheaper feedback models fail in
+opposite directions, and the one that tells a robot more does worse. The same picture holds on
+patrol, with moving targets and with robots unsure of where they are. Non-myopic decisions are
+the natural next step.

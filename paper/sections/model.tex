@@ -2,70 +2,59 @@
 
 \subsection{Targets, robots and measurements}
 
-There are $N$ robots at known positions $p_1,\dots,p_N\in\R^2$ and $M$ static targets. Target
-$j$ has unknown position $x_j\in\R^2$ with Gaussian prior $\mathcal N(\mu_j,P_{0,j})$ and prior
-information matrix $\Lambda_{0,j}=P_{0,j}^{-1}$. Each robot observes one target. Robot $i$
-chooses $a_i\in[M]=\{1,\dots,M\}$, and $a=(a_1,\dots,a_N)$ is an \emph{assignment}.
+$N$ robots sit at known positions $p_1,\dots,p_N\in\R^2$, and $M$ static targets have unknown
+positions $x_j\in\R^2$, Gaussian priors $\mathcal N(\mu_j,P_{0,j})$ with information
+$\Lambda_{0,j}=P_{0,j}^{-1}$, and weights $w_j>0$. Each robot watches one target: robot $i$
+picks $a_i\in[M]$, and $a=(a_1,\dots,a_N)$ is an \emph{assignment}.
 
-Robot $i$ observing target $j$ measures range, $z_{ij}=\lVert x_j-p_i\rVert+v_{ij}$, with
-independent noise $v_{ij}\sim\mathcal N(0,\sigma_{ij}^2)$. Linearized at the prior mean, the
-measurement Jacobian is $u_{ij}^\T$, where $u_{ij}=(\mu_j-p_i)/\lVert\mu_j-p_i\rVert$ is the unit
-line of sight. The measurement therefore adds rank-one information
+Robot $i$ watching target $j$ measures range, $z_{ij}=\lVert x_j-p_i\rVert+v_{ij}$, with
+independent noise $v_{ij}\sim\mathcal N(0,\sigma_{ij}^2)$. Linearized at the prior mean, with
+unit line of sight $u_{ij}=(\mu_j-p_i)/\lVert\mu_j-p_i\rVert$, it adds rank-one information
 \begin{equation}
   I_{ij}=s_{ij}\,u_{ij}u_{ij}^\T,\qquad s_{ij}=\sigma_{ij}^{-2}.
 \end{equation}
-The linearization holds when the prior standard deviation is small next to the range, so the
-line of sight barely turns across the prior; every scene we simulate keeps that ratio at or
-below $0.2$. In geometric scenes the noise grows with range,
-$\sigma_{ij}=\sigma_{\mathrm{ref}}\,d_{ij}/d_{\mathrm{ref}}$. Given an assignment, the posterior
-information at target $j$ is
+The linearization holds when the prior is small next to the range. Our scenes keep that ratio
+at or below $0.2$, and \cref{sec:estimation} checks what it costs. In geometric scenes the noise
+grows with range, $\sigma_{ij}=\sigma_{\mathrm{ref}}\,d_{ij}/d_{\mathrm{ref}}$. Target $j$ ends
+up with information
 \begin{equation}\label{eq:posterior}
   \Lambda_j(a)=\Lambda_{0,j}+\sum_{i:\,a_i=j}I_{ij}.
 \end{equation}
 
-\subsection{Team objective}
+\subsection{Team objective and game}
 
-The team scores an assignment by its weighted log-determinant information gain,
+The team scores an assignment by its weighted log-determinant gain,
 \begin{equation}\label{eq:objective}
-  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big],
+  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big].
 \end{equation}
-with target weights $w_j>0$. Each term has two readings. It equals $2\ln(A_{0,j}/A_j(a))$,
-where $A$ is the area of a fixed-probability uncertainty ellipse, so a larger gain means smaller
-ellipses. It is also twice the mutual information between $x_j$ and the measurements of target
-$j$ under the linearized Gaussian model. Either way, $G$ is the D-optimal design criterion, and
-it can be evaluated before any measurement is taken.
+Each term is twice the log of how much the target's uncertainty ellipse shrinks in area, and
+also twice the mutual information between the target and its measurements. It is the D-optimal
+design criterion, and it can be computed before anything is measured.
 
-It helps to view $G$ as a set function. Let $V=[N]\times[M]$ be the set of all robot--target
-observations. For $X\subseteq V$, let $\Lambda_j(X)=\Lambda_{0,j}+\sum_{(i,j)\in X}I_{ij}$ and
-define $G(X)$ by \eqref{eq:objective} with $\Lambda_j(X)$ in place of $\Lambda_j(a)$. An
-assignment selects one observation per robot, $S(a)=\{(i,a_i):i\in[N]\}$, and $G(a)=G(S(a))$. The
-feasible selections are the bases of a partition matroid. We write $G(a_{-i})$ for the score
-with robot $i$ absent, $G(S(a)\setminus\{(i,a_i)\})$.
-
-\subsection{The game}
+It helps to treat $G$ as a set function. Let $V=[N]\times[M]$ hold every robot--target
+observation, and define $G(X)$ for $X\subseteq V$ by \eqref{eq:objective} with the observations
+in $X$ added. An assignment picks one observation per robot, $S(a)=\{(i,a_i):i\in[N]\}$, a
+basis of a partition matroid, and $G(a_{-i})$ is the score with robot $i$ left out.
 
 The robots are the players and the targets their actions. Each robot is paid its marginal
-contribution, also called the Wonderful Life Utility~\cite{wolpert2001},
+contribution, the wonderful life utility~\cite{wolpert2001},
 \begin{equation}\label{eq:wlu}
   U_i(a)=G(a)-G(a_{-i}).
 \end{equation}
-An assignment $a$ is a pure Nash equilibrium if no robot gains by switching alone:
-$U_i(a)\ge U_i(a_i',a_{-i})$ for every $i$ and $a_i'$. A distribution $\sigma$ over assignments
-is a coarse correlated equilibrium (CCE) if
+An assignment is a pure Nash equilibrium if no robot gains by switching alone. A distribution
+$\sigma$ over assignments is a coarse correlated equilibrium (CCE) if
 $\E_{a\sim\sigma}[U_i(a)]\ge\E_{a\sim\sigma}[U_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE
-contain the pure and mixed equilibria, and when every robot runs a no-regret learner the
-empirical distribution of play converges to the set of CCE. We measure efficiency by an equilibrium's share of the optimum,
-$G(a)/G(\astar)$, with $\astar\in\arg\max_a G(a)$.
+contain the pure and mixed equilibria, and no-regret learners converge to them. We measure an
+equilibrium by its share of the optimum, $G(a)/G(\astar)$.
 
 \subsection{Feedback models}\label{sec:feedback-models}
 
-The exact reward \eqref{eq:wlu} requires knowing how a robot's view overlaps with those of its
-co-observers, the $n_j(a)-1$ other robots observing its target $j=a_i$. A fusion node at each
-target could return their summed information matrix, three numbers. We also consider three
-cheaper rewards. Each scores robot $i$ as if every view of its target were aligned with its own,
-which makes views of strengths $\alpha_1,\dots,\alpha_n$ worth $w_j\ln(1+\sum_k\alpha_k)$
-together, and they differ only in the co-observers' summed strength $A_{-i}$ they assume. Let
-$\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$.
+The exact reward \eqref{eq:wlu} needs to know how a robot's view overlaps with its
+co-observers'. A fusion node at each target could send back their summed information matrix,
+three numbers. We also try three cheaper rewards. Each pretends that every view of the robot's
+target is aligned with its own, which makes views of strengths $\alpha_1,\dots,\alpha_n$ worth
+$w_j\ln(1+\sum_k\alpha_k)$ together, with $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$. They
+differ only in what they assume about the co-observers.
 
 \begin{center}
 \small
@@ -82,9 +71,8 @@ $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$.
 \end{tabular}
 \end{center}
 
-\noindent Strength-sum feedback reports the true $A_{-i}=\sum_{k\ne i:\,a_k=j}\alpha_{kj}$, the
-trace of the co-observers' information in the prior's metric: one number per target. Count-only
-feedback also sends one number, the count, and is the exact reward if every co-observer
-duplicated robot $i$'s measurement. Own-only feedback sends nothing and is the exact reward if
-robot $i$ were alone at its target. Under every feedback model, the robots play the game their
-rewards define, and the team is scored by $G$.
+\noindent Strength-sum feedback sends the co-observers' true summed strength
+$A_{-i}=\sum_{k\ne i:\,a_k=j}\alpha_{kj}$, one number per target. Count-only feedback sends their
+number $n_j-1$, as if each duplicated robot $i$. Own-only feedback sends nothing, as if robot $i$
+were alone. Under every model the robots play the game their rewards define, and the team is
+scored by $G$.

@@ -1,160 +1,106 @@
 \section{Learning}\label{sec:learning}
 
-An equilibrium matters only if the robots can reach it with what they observe. Both learners we
-test are payoff-based: each robot sees its own action and the reward it received, and nothing
-about the other robots. The feedback model changes only that reward, so either learner runs
-unchanged under all four. We divide rewards by $G(\astar)$, which makes the optimum $1$ and
-puts temperatures and tolerances in units of the optimum, the normalization both analyses
-assume.
+An equilibrium only helps if the robots can find it. Both learners we use are payoff-based: a
+robot sees its own action and reward and nothing about the others, so the learners run unchanged
+under every feedback model. Rewards are divided by $G(\astar)$, which puts temperatures and
+tolerances in units of the optimum.
+
+\emph{Log-linear learning}~\cite{marden2012}. A robot keeps its action until it experiments,
+with probability $\omega$ per round, by trying a random action. The next round it keeps the new
+action or goes back, with probabilities proportional to $e^{U_i/\tau}$ over the two rewards it
+just saw. With $\omega=e^{-m/\tau}$ and $m$ large it settles on maximizers of the
+potential~\cite[Thm.~6.1]{marden2012}, so under exact feedback it picks the optimum, not just an
+equilibrium. Count-only feedback has no potential, and that guarantee goes.
+
+\emph{Sample experimentation}~\cite{marden2009payoff} works in phases of $L$ rounds. A robot
+plays a baseline with probability $1-\varepsilon$ and otherwise tries another action. At the end
+of a phase, if some action beat the baseline by $\delta$ on average, the robot adopts one such
+action with probability $1-\omega$. In weakly acyclic games, which exact and count-only feedback
+both give (\cref{prop:potential,prop:count}), it reaches a pure
+equilibrium~\cite[Thm.~3.3]{marden2009payoff}, though not necessarily a good one.
+% Q: test_log_linear_settles_on_the_optimum, test_sample_experimentation_settles_at_an_equilibrium
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f5_learning.pdf}
-\caption{Payoff-based learning under exact and count-only feedback. (a)~Swapped scene, $S=19$,
-$W=4$, aligned, every run started at the swap: share of $2000$ runs committed to the optimum.
-(b)~Expected rounds until log-linear learning first plays the optimum from the swap, at
-$\omega=0.05$. Lines: the learner's Markov chain solved exactly. Circles: means of $1000$
-simulated runs. (c)~Random scenes, $1000$ scenes with $10$ runs each from random starts: mean
-share of the optimum committed to if negotiation stopped at that round. The committed
-assignment is the one played most in the last $50$ rounds. Log-linear: $\tau=0.01$,
-$\omega=0.05$. Sample experimentation: $\varepsilon=0.05$, $L=50$, $\delta=0.005$, inertia
-$\tfrac12$.}
+\caption{Learning under exact and count-only feedback. (a)~Swap scene, $S=19$, $W=4$, aligned,
+every run started at the swap: share of $2000$ runs committed to the optimum. (b)~Expected rounds
+until log-linear learning first plays the optimum from the swap, at $\omega=0.05$. Lines: the
+learner's Markov chain solved exactly; circles: means of $1000$ simulated runs. (c)~Random
+scenes, $1000$ scenes with $10$ runs each from random starts: mean share of the optimum
+committed to if negotiation stopped at that round, committing to the assignment played most in
+the last $50$ rounds. Log-linear: $\tau=0.01$, $\omega=0.05$. Sample experimentation:
+$\varepsilon=0.05$, $L=50$, $\delta=0.005$, inertia $\tfrac12$.}
 \label{fig:learning}
 \end{figure*}
 
-\emph{Payoff-based log-linear learning}~\cite{marden2012} keeps a robot on its action until it
-experiments, which it does with probability $\omega$ per round, choosing an action uniformly. In
-the round after an experiment it keeps the new action or returns to the old one with
-probabilities proportional to $e^{U_i/\tau}$, over the two rewards it just received. If
-$\omega=e^{-m/\tau}$ and $m$ is large, the stochastically stable assignments are the maximizers
-of the potential~\cite[Thm.~6.1]{marden2012}. By \cref{prop:potential} the potential is $G$, so
-under exact feedback this learner selects the optimum, not just an equilibrium. Count-only
-feedback has no potential in general (\cref{prop:count}), and the guarantee is lost.
-
-\emph{Sample experimentation dynamics}~\cite{marden2009payoff} work in phases of $L$ rounds. In
-each round a robot plays a baseline action with probability $1-\varepsilon$ and otherwise tries
-another action. At the end of the phase it averages the reward each action earned. If some
-action beat the baseline by at least $\delta$, the robot adopts one such action, chosen
-uniformly, with probability $1-\omega$. In any weakly acyclic game, with $\delta$ below the
-smallest payoff gap, $\varepsilon$ small and $L$ long, the baseline reaches a pure equilibrium
-and stays there with high probability~\cite[Thm.~3.3]{marden2009payoff}. Exact and count-only
-feedback are both weakly acyclic, by \cref{prop:potential,prop:count}. The guarantee is an
-equilibrium, not a good one.
-% Q: test_log_linear_settles_on_the_optimum, test_sample_experimentation_settles_at_an_equilibrium
-
 \subsection{Bad equilibria are shallow}
 
-A learner leaves an equilibrium only by accepting a loss. Under exact feedback that loss is a
-drop in $G$, and the smoothness inequality \eqref{eq:smooth} limits how large it can be on the
-way to the optimum.
+A learner leaves an equilibrium only by accepting a loss, and the smoothness inequality
+\eqref{eq:smooth} limits how large that loss can be.
 
 \begin{proposition}[Shallow equilibria]\label{prop:shallow}
-Under exact feedback, every pure equilibrium $a$ satisfies
+Under exact feedback every pure equilibrium $a$ satisfies
 \[
   \sum_{i=1}^N\big[U_i(a)-U_i(\astar_i,a_{-i})\big]\ \le\ (1+c)\,G(a)-G(\astar).
 \]
-In particular, at an equilibrium that earns exactly $G(\astar)/(1+c)$ every robot is
-indifferent between its action and its action in $\astar$.
+At an equilibrium that earns exactly $G(\astar)/(1+c)$, every robot is indifferent between its
+action and its action in $\astar$.
 \end{proposition}
 
 \begin{proof}
-Subtract \eqref{eq:smooth} from $\sum_iU_i(a)\le G(a)$. At an equilibrium each term on the left
-is nonnegative, and at $G(a)=G(\astar)/(1+c)$ the right side is zero.
+Subtract \eqref{eq:smooth} from $\sum_iU_i(a)\le G(a)$.
 \end{proof}
 % Q: test_bad_equilibria_are_shallow, test_tight_swap_is_weak_toward_the_optimum
 
-Each term on the left is the potential robot $i$ gives up by moving to its target in $\astar$,
-the first step of an exit toward the optimum. The worse the equilibrium, the smaller the sum, and
-the equilibria of \cref{thm:tight} that attain the bound have none at all. The proposition says
-nothing about later steps, so an exit can still climb. Still, with \cref{prop:swap}, bad
-equilibria are fragile twice over: a little misalignment removes them, and where they survive
-their first exit step is cheap.
+Each term on the left is what a robot gives up by taking the first step toward the optimum. The
+worse the equilibrium, the cheaper that step, and at the bound it's free. So bad equilibria are
+fragile twice over: a little misalignment removes them, and where they survive, the first step
+out is cheap. Later steps can still climb.
 
-The swapped scene makes this concrete. With aligned views the cheapest exit sends one robot to
-its strong target, beside the other robot, and costs
-\[
-  \Delta=2\ln(1+W)-\ln(1+S+W),
-\]
-which vanishes at $S=W^2+W$. At $S=19$, $W=4$ it is $0.041$ nats, $0.7\%$ of the optimum. Under
-count-only feedback the moving robot assumes the weak robot already there duplicates its own
-strong view, so it undervalues the move, and the exit costs
-\[
-  \Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S},
-\]
-$0.94$ nats, $16\%$ of the optimum and $23$ times deeper. Count-only feedback hides exactly the
-shallowness that \cref{prop:shallow} guarantees.
+On the swap scene the cheapest exit sends one robot to its strong target, beside the other, and
+costs $\Delta=2\ln(1+W)-\ln(1+S+W)$: $0.041$ nats at $S=19$, $W=4$, or $0.7\%$ of the optimum.
+Under count-only feedback the moving robot thinks the weak robot already there duplicates its
+own strong view, and the exit costs $\Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S}$: $0.94$
+nats, $16\%$ of the optimum and $23$ times deeper. Count-only feedback hides exactly the
+shallowness the proposition promises.
 % Q: test_swap_barriers_match_rewards, test_canonical_swap_barriers
 
 \subsection{Escaping the swap}
 
-A log-linear robot at the swap tries its strong target with probability $\omega/2$ per round
-and keeps it with probability $1/(1+e^{\Delta/\tau})$. Once $\Delta\gg\tau$ the expected escape
-time therefore grows as $e^{\Delta/\tau}$. \Cref{fig:learning}(b) checks this on the learner's
-exact Markov chain, over $[a(t-1),a(t),x(t)]$, which simulation matches within sampling error at
-every temperature. Under exact feedback the barrier lies below every temperature we use, and
-escape takes $100$ to $135$ rounds, set by the exploration rate alone. Under count-only feedback
-escape time rises steeply with $1/\tau$, until a second route takes over near $1000$ rounds:
-both robots experiment in the same round and trade targets together, paying $\omega^2$ instead
-of the barrier. The coupling $\omega=e^{-m/\tau}$ of~\cite{marden2012} suppresses that route
-when $m>\Delta_{\mathrm{c}}$, and then count-only escape is slower than exact by a factor that
-grows as $e^{(\Delta_{\mathrm{c}}-\Delta)/\tau}$. At our fixed $\omega$ and $\tau=0.01$ it is
-$7.5$.
+A log-linear robot at the swap tries its strong target with probability $\omega/2$ per round and
+keeps it with probability $1/(1+e^{\Delta/\tau})$, so escape time grows as $e^{\Delta/\tau}$.
+\Cref{fig:learning}(b) checks this on the learner's exact Markov chain. Under exact feedback the
+barrier is below every temperature we use, and escape takes $100$ to $135$ rounds, set by the
+exploration rate alone. Under count-only feedback escape time climbs steeply with $1/\tau$ until
+a second route takes over near $1000$ rounds: both robots experiment in the same round and trade
+targets together, paying $\omega^2$ instead of the barrier. At our $\omega$ and $\tau=0.01$
+count-only escape is $7.5$ times slower.
 % Q: test_log_linear_simulation_matches_exact_chain, test_escape_time_grows_with_the_barrier
 % Script: experiments/f5_learning.py
 
-Sample experimentation leaves the swap differently. Its assessments are contaminated by the
-other robot's experiments. A robot at the swap that tries its strong target usually finds its
-partner there, but in a fraction $\varepsilon$ of rounds the partner has itself moved, and the
-pair plays the optimum. In expectation the strong target then beats the baseline by $\delta$
-once $\varepsilon\ge(\Delta+\delta)/(\Delta+\Gamma)$, where $\Gamma$ is the robot's gain from its
-strong target when the partner has moved to the robot's weak target. That threshold is $2.5\%$ under exact
-feedback and $29\%$ under count-only. At $\varepsilon=0.05$ the learner leaks out of the exact
-swap and holds the count-only one. The theorem's regime, $\varepsilon$ small against every
-payoff gap, would hold every strict equilibrium; at practical exploration rates, shallow equilibria leak.
+Sample experimentation leaks out instead. In a fraction $\varepsilon$ of rounds the partner has
+moved too, and the pair lands on the optimum. The strong target then beats the baseline by
+$\delta$ once $\varepsilon\ge(\Delta+\delta)/(\Delta+\Gamma)$, where $\Gamma$ is the robot's gain
+at its strong target when the partner has moved to the robot's weak one. That threshold is $2.5\%$
+under exact feedback and $29\%$ under count-only, so at $\varepsilon=0.05$ the learner leaks out
+of the exact swap and holds the count-only one. Under exact feedback every run of both learners
+commits to the optimum within about $1000$ rounds (\cref{fig:learning}(a)). Under count-only
+feedback $87\%$ of log-linear runs and $67\%$ of sample experimentation runs have done so after
+$3000$.
 % Q: test_leak_thresholds, test_sample_experimentation_leaks_out_of_a_shallow_swap,
 %    test_sample_experimentation_holds_the_swap_under_count_only
 
-\Cref{fig:learning}(a) puts the two together. Under exact feedback every run of both learners
-commits to the optimum within about $1000$ rounds, log-linear learning first. Under count-only
-feedback $87\%$ of log-linear runs and $67\%$ of sample experimentation runs have done so after
-$3000$ rounds.
-% Script: experiments/f5_learning.py
-
-% Placed here so it floats to the top of the page where the patrol section starts.
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f7_patrol.pdf}
-\caption{The patrol of \cref{sec:arc-patrol} under three feedback models, $25$ epochs of $6\,$s,
-mean of $20$ runs. (a)~Team information relative to the myopic reference, which commits each epoch game's
-optimum; bands span the 10th to 90th percentiles. (b)~Each epoch's committed share of its own
-game's optimum, against the per-epoch bound $1/(1+c_k)$ along the reference run. (c)~Robots
-observing the heavy target. Every run starts from each robot's own best target, which puts all
-five on the heavy target.}
-\label{fig:patrol}
-\end{figure*}
-
 \subsection{Random scenes}
 
-\Cref{fig:learning}(c) runs both learners on $100$ scenes of each shape from
-\cref{sec:numerics}. Under exact feedback both commit to $99\%$ of the optimum on average, above
-the mean worst equilibrium of $97.4\%$, and the 5th percentile is $0.95$ against $0.87$. Both
-usually find a good equilibrium, not merely an equilibrium. Log-linear learning gets there
-faster, within one point of its final share by round $250$ against $500$ for sample
-experimentation, which can move only between phases.
-
-Under count-only feedback both learners settle near $0.90$ to $0.92$, with a 5th percentile of
-$0.66$ to $0.69$ and single runs as low as $0.36$. Learning avoids the worst count-only
-equilibria, which average $0.83$, but closes little of the gap to exact feedback. The feedback
-model, not the learner, sets the ceiling.
-
-Strength-sum feedback, not plotted, lands between the two: log-linear learning commits $0.951$
-of the optimum on average and sample experimentation $0.958$. Here log-linear learning
-maximizes $\hat G$, not $G$ (\cref{thm:strength}), and $\hat G$'s maximizer earns $0.962$ on
-average and never less than $0.72$. The ceiling again comes from the feedback model.
-
-Neither learner stops exploring, so the assignment the team commits to is not always an
-equilibrium. Under exact feedback $1\%$ of runs commit more than five points below their
-scene's worst equilibrium, caught in the middle of an excursion. Under count-only feedback the
-figure is $6\%$ for log-linear learning and $2\%$ for sample experimentation. A team that
-negotiates for a fixed number of rounds and then acts inherits this error.
+On $100$ scenes of each shape (\cref{fig:learning}(c)), both learners commit $99\%$ of the
+optimum on average under exact feedback, above the mean worst equilibrium of $97.4\%$.
+Log-linear learning gets within a point of its final share by round $250$, sample
+experimentation by $500$. Under count-only feedback both settle near $0.90$ to $0.92$, with
+single runs as low as $0.36$: learning avoids the worst count-only equilibria, which average
+$0.83$, but closes little of the gap. Strength sums land between, at $0.951$ for log-linear
+learning and $0.958$ for sample experimentation. The feedback model sets the ceiling, not the
+learner. Neither learner stops exploring, so $1\%$ of exact-feedback runs commit more than five
+points below their scene's worst equilibrium, caught mid-excursion. A team that negotiates for a
+fixed number of rounds inherits that.
 % Script: experiments/f5_learning.py
