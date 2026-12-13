@@ -1,7 +1,7 @@
 \section{Enumeration}\label{sec:numerics}
 
 Everything in this section comes from enumerating all $M^N$ assignments of each scene: the
-optimum, and every pure equilibrium under each feedback model, all scored by $G$. The random
+optimum, and every pure equilibrium under each feedback model, all scored by $J$. The random
 scenes cover ten shapes, $N\in\{2,\dots,6\}$ robots and $M\in\{2,3\}$ targets, with 1000 scenes
 each. Targets are placed uniformly in a $30\,$m square, with elliptical priors of standard
 deviation $0.3$ to $1\,$m at random orientations and weights uniform on $[0.5,2]$. Robots are
@@ -35,7 +35,7 @@ the swap window of \cref{sec:analysis} wherever we checked them.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f6_feedback.pdf}
-\caption{What each feedback model costs. (a)~Fraction of the 10{,}000 random scenes whose worst
+\caption{What each feedback model loses. (a)~Fraction of the 10{,}000 random scenes whose worst
 equilibrium earns less than a share $x$ of the optimum. (b)~The herding collapse of
 \cref{prop:own}: $N$ identical robots of strength $9$ with aligned views and $M=N$ targets.
 Lines: closed forms; circles: enumeration.}
@@ -53,7 +53,7 @@ of \cref{sec:design}.}
 \input{figures/f6_table.tex}
 \end{table}
 
-\subsection{What each feedback model costs}
+\subsection{What each feedback model loses}
 
 Exact feedback never falls below $66\%$ (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}).
 Count-only feedback is the worst: $74\%$ of scenes have an inefficient count-only equilibrium,
@@ -72,18 +72,18 @@ strength sums recover $0.093$. The remaining $0.050$ is the price of ignoring di
 leaves strength sums and own-only level on average, at $0.922$ and $0.924$.
 % Script: experiments/f6_feedback.py
 
-\subsection{Designing the reward}\label{sec:design}
+\subsection{Sharing the cost}\label{sec:design}
 
-Marginal contribution is one way to split a target's value into rewards. When the value depends
-only on how many robots watch, as it does for identical robots with aligned views, the linear
-programs of Paccagnan, Chandan and Marden~\cite{paccagnan2020} give the exact worst case of any
-reward rule over all games with at most $N$ robots. At $s=9$ the marginal rule guarantees $0.58$
+Marginal cost is one way to share a target's cost reduction among its observers. When the
+reduction depends only on how many robots watch, as it does for identical robots with aligned
+views, the linear programs of Paccagnan, Chandan and Marden~\cite{paccagnan2020} give the exact
+worst case of any sharing rule over all games with at most $N$ robots. At $s=9$ the marginal rule guarantees $0.58$
 for every team from two to twenty robots, a value set by the first pair alone. The optimal rule
 guarantees $0.72$ to $0.76$, and equal shares $0.73$ down to $0.67$.
 % Q: test_marginal_contribution_is_set_by_the_pair, test_program_values_quoted_in_the_paper
 
 Those worst cases need robots that differ. With identical robots and aligned views, exact,
-strength-sum and count-only feedback all pay the same marginal value, which falls with company,
+strength-sum and count-only feedback all charge the same marginal cost, which rises with company,
 and an exchange argument shows that every equilibrium is optimal. There a designed rule can only
 lose: under equal shares, two robots of strength $9$ with aligned views crowd target~1 even when
 target~2 is worth up to $\ln19/(2\ln10)\approx0.64$ of it, and then earn $78\%$ of the optimum.
@@ -91,19 +91,19 @@ target~2 is worth up to $\ln19/(2\ln10)\approx0.64$ of it, and then earn $78\%$ 
 
 Unequal strength is also what defeats count-only feedback, and the rule is a lever count-only
 feedback keeps. A count-only robot believes target~$j$ is worth $w_j\ln(1+n\alpha_{ij})$ to $n$
-observers, so it can be paid equal shares, $w_j\ln(1+n_j\alpha_{ij})/n_j$, still from one count
-per target. These still fall with company, so \cref{prop:count} still applies.
+observers, so it can be charged equal shares, $-w_j\ln(1+n_j\alpha_{ij})/n_j$, still from one
+count per target. These still rise with company, so \cref{prop:count} still applies.
 
 \begin{proposition}[Equal shares]\label{prop:equal-shares}
-Under count-only feedback paid by equal shares, and under own-only feedback, every CCE earns at
+Under count-only feedback with equal shares, and under own-only feedback, every CCE achieves at
 least $G(\astar)/N$, whatever the geometry, and the bound is tight.
 \end{proposition}
 
 \begin{proof}[Sketch]
-By concavity, equal-share rewards sum to at most $\hat G(a)\le G(a)$. A robot moving to
+By concavity, minus the equal-share costs sums to at most $\hat G(a)\le G(a)$. A robot moving to
 $\astar_i$ joins at most $N-1$ others, so it expects at least $1/N$ of its value there alone,
-and summing the CCE conditions gives $G(\astar)/N$. Under own only the rewards sum to at most
-$NG(a)$ and the move pays in full, which gives the same. The herding scene approaches $1/N$ for
+and summing the CCE conditions gives $G(\astar)/N$. Under own only, minus the costs sums to
+at most $NG(a)$ and the move pays in full, which gives the same. The herding scene approaches $1/N$ for
 own only; for equal shares, $N-1$ weak robots on a strong robot's best target keep it away.
 \end{proof}
 % Q: test_equal_shares_and_own_only_earn_one_over_n, test_weak_robots_crowd_out_a_strong_one

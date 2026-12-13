@@ -65,7 +65,7 @@ is optimal.}
 
 \begin{table}[t]
 \centering
-\caption{Team score of the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
+\caption{Cost reduction $G$ of the two-robot example, by the angle between the robots' views of target~1.}\label{tab:two-robot}
 \small
 \begin{tabular}{@{}lrr@{}}
   \toprule
@@ -81,7 +81,7 @@ is optimal.}
 The example generalizes. Take two robots of equal strength $s$, weights $w_1=\rho w_2$ with
 $\rho\ge1$, and views of target~1 at angle $\theta$. Let
 $c_\theta=2-\ln[(1+s)^2-s^2\cos^2\theta]/\ln(1+s)$ be the fraction of the second view lost to
-overlap. Comparing the three possible scores shows that the second robot should join the first
+overlap. Comparing the three possible reductions shows that the second robot should join the first
 iff $\rho\,(1-c_\theta)\ge1$: the heavier target has to outweigh the lighter one by more than
 overlap discounts the second view. At $s=9$ and $\rho=2$ the crossover is at
 $\theta^\star=23.25^\circ$. Each robot's best reply makes the same comparison, so every
@@ -91,19 +91,19 @@ equilibrium here is optimal. Bad equilibria need robots that differ.
 \subsection{Equilibria and their efficiency}
 
 \begin{proposition}[Potential~\cite{monderer1996,wolpert2001}]\label{prop:potential}
-$G$ is an exact potential for the rewards \eqref{eq:wlu}. So a pure equilibrium exists, every
+$J$ is an exact potential for the costs \eqref{eq:wlu}. So a pure equilibrium exists, every
 path of strict unilateral improvements ends at one, and the optimum $\astar$ is one.
 \end{proposition}
 
 \begin{proof}
-When robot $i$ switches alone, $G(a_{-i})$ stays put, so its reward changes by exactly the
-change in $G$.
+When robot $i$ switches alone, $J(a_{-i})$ stays put, so its cost changes by exactly the change
+in $J$.
 \end{proof}
 % Q: test_marginal_contribution_matches_definition, test_unilateral_switch_changes_reward_by_change_in_gain
 
-The reward is also local: a robot needs only the information at its own target to compute it.
+The cost is also local: a robot needs only the information at its own target to compute it.
 
-Equilibria need not be optimal. Since $G$ is submodular and $\sum_iU_i(a)\le G(a)$, Vetta's
+Equilibria need not be optimal. Since $G$ is submodular and $-\sum_iJ_i(a)\le G(a)$, Vetta's
 theorem~\cite{vetta2002} gives every equilibrium half the optimum, and
 Roughgarden~\cite{roughgarden2009} extends that to CCE. Curvature sharpens it. The \emph{total
 curvature} of $G$~\cite{conforti1984},
@@ -116,9 +116,9 @@ value alone.
 \begin{theorem}[Curvature bound]\label{thm:curvature}
 For all assignments $a$ and $\astar$,
 \begin{equation}\label{eq:smooth}
-  \sum_{i=1}^N U_i(\astar_i,a_{-i})\ \ge\ G(\astar)-c\,G(a).
+  \sum_{i=1}^N J_i(\astar_i,a_{-i})\ \le\ c\,G(a)-G(\astar).
 \end{equation}
-So every CCE $\sigma$, and in particular every pure and mixed Nash equilibrium, earns
+So every CCE $\sigma$, and in particular every pure and mixed Nash equilibrium, achieves
 $\E_{a\sim\sigma}[G(a)]\ge G(\astar)/(1+c)$.
 \end{theorem}
 
@@ -126,15 +126,15 @@ $\E_{a\sim\sigma}[G(a)]\ge G(\astar)/(1+c)$.
 Write $S=S(a)$, $S^\star=S(\astar)$, $e_i=(i,a_i)$, $e_i^\star=(i,\astar_i)$ and
 $D=\{i:a_i\ne\astar_i\}$. By submodularity a marginal gain is smallest with everything else
 present, so $G(e\mid X)\ge(1-c)G(\{e\})$ for every $X\subseteq V\setminus e$. For $i\in D$,
-$U_i(\astar_i,a_{-i})=G(e_i^\star\mid S\setminus e_i)\ge G(e_i^\star\mid S)$, and summing with
+$-J_i(\astar_i,a_{-i})=G(e_i^\star\mid S\setminus e_i)\ge G(e_i^\star\mid S)$, and summing with
 submodularity once more gives
-$\sum_{i\in D}U_i(\astar_i,a_{-i})\ge G(S\cup S^\star)-G(S)$. Adding $S\setminus S^\star$ to
+$-\sum_{i\in D}J_i(\astar_i,a_{-i})\ge G(S\cup S^\star)-G(S)$. Adding $S\setminus S^\star$ to
 $S^\star$ one element at a time,
 $G(S\cup S^\star)\ge G(S^\star)+(1-c)\sum_{e\in S\setminus S^\star}G(\{e\})$. For $i\notin D$,
-$U_i(\astar_i,a_{-i})=G(e_i\mid S\setminus e_i)\ge(1-c)G(\{e_i\})$. Adding the two parts and
+$-J_i(\astar_i,a_{-i})=G(e_i\mid S\setminus e_i)\ge(1-c)G(\{e_i\})$. Adding the two parts and
 using $\sum_{e\in S}G(\{e\})\ge G(S)$ gives \eqref{eq:smooth}. For a CCE,
 \begin{align*}
-  \E[G(a)]&\ge\sum_i\E[U_i(a)]\ge\sum_i\E[U_i(\astar_i,a_{-i})]\\
+  \E[G(a)]&\ge-\sum_i\E[J_i(a)]\ge-\sum_i\E[J_i(\astar_i,a_{-i})]\\
   &\ge G(\astar)-c\,\E[G(a)].\qedhere
 \end{align*}
 \end{proof}
@@ -144,10 +144,9 @@ This is Vetta's argument with curvature added; in Roughgarden's terms the game i
 $(1,c)$-smooth. At $c=1$ it gives Vetta's half, and at $c=0$ every equilibrium is optimal.
 \Cref{lem:pair} ties $c$ to geometry. Two aligned views of strength $9$ at one target give
 $c=1-\ln(19/10)/\ln10\approx0.72$, and two perpendicular views give $c=0$. Weak sensors are
-nearly additive, so $c\to0$ as all strengths shrink. Crowding pushes the other way: a target in
-the plane has only two directions to resolve, and a trace argument gives
-$c\ge1-\ln(1+2/(N-2))/\ln(1+\alpha_{\min})$ for $N\ge3$ robots, however they are placed. The
-bound says most for small teams and weak sensors.
+nearly additive, so $c\to0$ as all strengths shrink. Crowding pushes $c$ toward one, since a
+target in the plane has only two directions to resolve, so the bound says most for small teams
+and weak sensors.
 % P: test_aligned_pair_curvature, test_perpendicular_pair_has_zero_curvature, test_weak_sensors_are_nearly_additive
 % Q: test_crowding_pushes_curvature_to_one
 
@@ -168,9 +167,10 @@ With aligned views it is an equilibrium iff $S\le W^2+W$.
 \end{proposition}
 
 \begin{proof}
-Both robots on one target score less than $2\ln(1+S)$ by \cref{lem:pair}. From the swap, A
-moving to target~1 changes $G$ by $\ln[(1+S)(1+W)-SW\cos^2\theta]-2\ln(1+W)$, which is at most
-zero iff \eqref{eq:window} holds. B's move is the mirror image.
+Both robots on one target reduce the cost by less than $2\ln(1+S)$, by \cref{lem:pair}. From
+the swap, A moving to target~1 changes $J$, and so its own cost, by
+$2\ln(1+W)-\ln[(1+S)(1+W)-SW\cos^2\theta]$, which is at least zero iff \eqref{eq:window} holds.
+B's move is the mirror image.
 \end{proof}
 
 With $S=19$ and $W=4$ the swap earns $54\%$ of the optimum. The scene has curvature
@@ -204,8 +204,8 @@ closes as the equilibrium worsens removes them.
 \subsection{Cheaper feedback}\label{sec:feedback-analysis}
 
 \begin{proposition}[Count only~\cite{milchtaich1996}]\label{prop:count}
-Under count-only feedback a robot's reward depends only on its target $j$ and on $n_j$, and it
-falls as $n_j$ grows. This is a singleton congestion game with player-specific payoffs, so a pure
+Under count-only feedback a robot's cost depends only on its target $j$ and on $n_j$, and it
+rises as $n_j$ grows. This is a singleton congestion game with player-specific costs, so a pure
 equilibrium exists and from every assignment some path of best replies reaches one: the game is
 weakly acyclic.
 \end{proposition}
@@ -225,10 +225,10 @@ of the optimum, which tends to zero as $A\to\infty$ and $\varepsilon\to0$.
 \end{proposition}
 
 \begin{proof}
-Alone at target~2, S scores $\ln2$; beside W at target~1 it expects $\ln[(1+2A)/(1+A)]<\ln2$.
-Alone at target~1, W scores $\ln(1+\varepsilon)$; beside S it expects
-$\ln[(1+2\varepsilon)/(1+\varepsilon)]<\ln(1+\varepsilon)$. No assignment beats the sum of each
-robot's best value alone, $\ln(1+A)+\ln(1+\varepsilon)$, and S at target~1 with W at target~2
+Alone at target~2, S's cost is $-\ln2$; beside W at target~1 it would expect
+$-\ln[(1+2A)/(1+A)]>-\ln2$. Alone at target~1, W's cost is $-\ln(1+\varepsilon)$; beside S it
+would expect $-\ln[(1+2\varepsilon)/(1+\varepsilon)]>-\ln(1+\varepsilon)$. No assignment reduces
+the cost by more than the sum of each robot's best value alone, $\ln(1+A)+\ln(1+\varepsilon)$, and S at target~1 with W at target~2
 attains it.
 \end{proof}
 % P: test_count_only_blocking, test_count_only_blocking_falls_below_half
@@ -249,9 +249,9 @@ of the optimum.
 \end{proposition}
 
 \begin{proof}
-The reward ignores the others, so target~1 is dominant for every robot. All robots there score
-$(1+\varepsilon)\ln(1+Ns)$, one robot per target scores $(N+\varepsilon)\ln(1+s)$, and no
-assignment beats $N(1+\varepsilon)\ln(1+s)$.
+The cost ignores the others, so target~1 is dominant for every robot. All robots there reduce
+the cost by $(1+\varepsilon)\ln(1+Ns)$, one robot per target by $(N+\varepsilon)\ln(1+s)$, and no
+assignment by more than $N(1+\varepsilon)\ln(1+s)$.
 \end{proof}
 % P: test_own_only_collapse_closed_form, test_own_only_collapse_matches_enumeration
 % Q: test_own_only_equilibria_are_dominant_choices
@@ -263,7 +263,7 @@ are perpendicular. Own only assumes none, so it stacks them even when their view
 
 \begin{table}[t]
 \centering
-\caption{Equilibrium team score of the two-robot example under each feedback model, by the
+\caption{Equilibrium cost reduction of the two-robot example under each feedback model, by the
 angle between the robots' views of target~1, with its share of the optimum.}\label{tab:feedback}
 \small
 \begin{tabular}{@{}lrr@{}}
@@ -283,9 +283,9 @@ strengths. That drops the error behind blocking. Let
 $\hat G(a)=\sum_jw_j\ln\big(1+\sum_{i:a_i=j}\alpha_{ij}\big)$.
 
 \begin{proposition}[Aligned surrogate]\label{prop:surrogate}
-(i)~Each robot's strength-sum reward is $\hat G(a)-\hat G(a_{-i})$, so $\hat G$ is an exact
+(i)~Each robot's strength-sum cost is $-[\hat G(a)-\hat G(a_{-i})]$, so $-\hat G$ is an exact
 potential. (ii)~$\tfrac12G(a)\le\hat G(a)\le G(a)$, with equality on the right iff every
-target's views are aligned. (iii)~A strength-sum reward never exceeds the exact one.
+target's views are aligned. (iii)~A strength-sum cost is never below the exact one.
 \end{proposition}
 
 \begin{proof}
@@ -299,7 +299,7 @@ Cauchy--Schwarz.
 %    test_aligned_gain_sits_between_half_and_all_of_the_gain, test_strength_sum_never_overstates_a_contribution
 
 So a strength-sum robot never overvalues a shared target and errs toward spreading out, and
-log-linear learning still has a potential to maximize, though it is $\hat G$, not $G$.
+log-linear learning still has a potential to minimize, though it is $-\hat G$, not $J$.
 
 \begin{theorem}[Strength sums]\label{thm:strength}
 Let $\hat c$ be the total curvature of $\hat G$ and $\rho=\max_a\hat G(a)/G(\astar)\in[\tfrac12,1]$.
@@ -312,13 +312,14 @@ and the maximizer $\hat a$ of $\hat G$ earns $G(\hat a)\ge\rho\,G(\astar)$.
 
 \begin{proof}
 $\hat G$ is monotone and submodular, since each term is concave in a sum of nonnegative
-strengths, and its rewards are its marginal contributions. The proof of \cref{thm:curvature}
+strengths, and strength-sum costs are minus its marginal contributions, as exact costs are of
+$G$'s. The proof of \cref{thm:curvature}
 then gives $\E[\hat G(a)]\ge\hat G(\hat a)/(1+\hat c)$, and $G\ge\hat G$, $\hat c\le1$ and
 $\rho\ge\frac12$ do the rest.
 \end{proof}
 % Q: test_strength_sum_equilibria_meet_their_bound, test_aligned_curvature_matches_its_definition
 
-On the blocking scene S would now expect $\ln[1+A/(1+\varepsilon)]$ beside W, more than $\ln2$
+On the blocking scene S would now expect to add $\ln[1+A/(1+\varepsilon)]$ beside W, more than $\ln2$
 whenever $A>1+\varepsilon$, so blocking disappears. On the herding scene the views are aligned,
 so strength sums are exact there and optimal.
 % Q: test_strength_sum_lifts_count_only_blocking, test_strength_sum_is_optimal_on_the_herding_scene

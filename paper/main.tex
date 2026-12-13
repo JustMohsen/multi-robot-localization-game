@@ -33,12 +33,12 @@
 
 \begin{abstract}
 Robots that localize targets with range sensors have to decide who watches what. We set this up
-as a game with tools that already exist: each robot is paid its marginal contribution to the
-team's log-determinant information gain, which makes the team objective an exact potential, and
-we work out what the standard guarantees give for range sensing. Two range views of a target add
-up exactly when they are orthogonal in the metric of its prior, and otherwise overlap. That
-overlap sets the curvature $c$ of the objective, so every coarse correlated equilibrium earns at
-least $1/(1+c)$ of the optimum. The bound is tight, but the scenes that reach it are fragile, and
+as a game with tools that already exist. The team's cost is the weighted log-volume of the
+targets' error ellipses, and each robot is charged the change it causes in that cost, which makes
+the team cost an exact potential. We then work out what the standard guarantees give for range
+sensing. Two range views of a target add up exactly when they are orthogonal in the metric of its
+prior, and otherwise overlap. That overlap sets the curvature $c$ of the problem, so every coarse
+correlated equilibrium achieves at least $1/(1+c)$ of the best cost reduction. The bound is tight, but the scenes that reach it are fragile, and
 log-linear learning leaves their bad equilibria within a few hundred rounds. Cheaper feedback is
 where the real loss is: on random scenes, a robot told only how many teammates share its target
 does worse than one told nothing about them. We carry the game onto a patrol with moving targets,

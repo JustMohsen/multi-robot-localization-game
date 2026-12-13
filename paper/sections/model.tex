@@ -21,52 +21,62 @@ up with information
   \Lambda_j(a)=\Lambda_{0,j}+\sum_{i:\,a_i=j}I_{ij}.
 \end{equation}
 
-\subsection{Team objective and game}
+\subsection{Team cost and game}
 
-The team scores an assignment by its weighted log-determinant gain,
-\begin{equation}\label{eq:objective}
-  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big].
+The team's cost is the weighted log-volume of the targets' posterior uncertainty,
+\begin{equation}\label{eq:cost}
+  J(a)=\sum_{j=1}^M w_j\logdet\Lambda_j(a)^{-1},
 \end{equation}
-Each term is twice the log of how much the target's uncertainty ellipse shrinks in area, and
-also twice the mutual information between the target and its measurements. It is the D-optimal
-design criterion, and it can be computed before anything is measured.
+the D-optimal design criterion, which can be computed before anything is measured. The team
+wants it small. Write $J(a)=J_0-G(a)$, with $J_0$ the cost of the priors and
+\begin{equation}\label{eq:objective}
+  G(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big]
+\end{equation}
+the cost reduction. Each term of $G$ is twice the log of how much a target's ellipse shrinks in
+area, and twice the mutual information between the target and its ranges. A log-volume has no
+natural zero, so ratios of $J$ mean nothing, and we measure an assignment by the share of the
+best reduction it achieves, $G(a)/G(\astar)$ with $\astar\in\arg\min_aJ(a)$. We call this its
+share of the optimum.
 
 It helps to treat $G$ as a set function. Let $V=[N]\times[M]$ hold every robot--target
 observation, and define $G(X)$ for $X\subseteq V$ by \eqref{eq:objective} with the observations
 in $X$ added. An assignment picks one observation per robot, $S(a)=\{(i,a_i):i\in[N]\}$, a
-basis of a partition matroid, and $G(a_{-i})$ is the score with robot $i$ left out.
+basis of a partition matroid. $J(a_{-i})$ and $G(a_{-i})$ are the cost and reduction with robot
+$i$ left out.
 
-The robots are the players and the targets their actions. Each robot is paid its marginal
-contribution, the wonderful life utility~\cite{wolpert2001},
+The robots are the players and the targets their actions. Each robot is charged its marginal
+cost, the change it causes in the team's cost,
 \begin{equation}\label{eq:wlu}
-  U_i(a)=G(a)-G(a_{-i}).
+  J_i(a)=J(a)-J(a_{-i})=-\big[G(a)-G(a_{-i})\big],
 \end{equation}
-An assignment is a pure Nash equilibrium if no robot gains by switching alone. A distribution
-$\sigma$ over assignments is a coarse correlated equilibrium (CCE) if
-$\E_{a\sim\sigma}[U_i(a)]\ge\E_{a\sim\sigma}[U_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE
-contain the pure and mixed equilibria, and no-regret learners converge to them. We measure an
-equilibrium by its share of the optimum, $G(a)/G(\astar)$.
+the wonderful life utility~\cite{wolpert2001} in cost form. It is never positive: $-J_i(a)$ is
+the information robot $i$ adds. An assignment is a pure Nash equilibrium if no robot lowers its
+cost by switching alone. A distribution $\sigma$ over assignments is a coarse correlated
+equilibrium (CCE) if $\E_{a\sim\sigma}[J_i(a)]\le\E_{a\sim\sigma}[J_i(a_i',a_{-i})]$ for every
+$i$ and $a_i'$. CCE contain the pure and mixed equilibria, and no-regret learners converge to
+them.
 
 \subsection{Feedback models}\label{sec:feedback-models}
 
-The exact reward \eqref{eq:wlu} needs to know how a robot's view overlaps with its
+The exact cost \eqref{eq:wlu} needs to know how a robot's view overlaps with its
 co-observers'. A fusion node at each target could send back their summed information matrix,
-three numbers. We also try three cheaper rewards. Each pretends that every view of the robot's
+three numbers. We also try three cheaper costs. Each pretends that every view of the robot's
 target is aligned with its own, which makes views of strengths $\alpha_1,\dots,\alpha_n$ worth
-$w_j\ln(1+\sum_k\alpha_k)$ together, with $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$. They
-differ only in what they assume about the co-observers.
+$w_j\ln(1+\sum_k\alpha_k)$ together, with $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$, and charges
+the robot minus what its view then adds. They differ only in what they assume about the
+co-observers.
 
 \begin{center}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lll@{}}
   \toprule
-  Feedback & Reward of robot $i$ at $j=a_i$ & Co-observers \\
+  Feedback & Cost of robot $i$ at $j=a_i$ & Co-observers \\
   \midrule
-  Exact & $G(a)-G(a_{-i})$ & True geometry \\
-  Strength sum & $w_j\ln\big(1+\frac{\alpha_{ij}}{1+A_{-i}}\big)$ & Aligned, true $\alpha$ \\
-  Count only & $w_j\ln\frac{1+n_j\alpha_{ij}}{1+(n_j-1)\alpha_{ij}}$ & Copies of $i$ \\
-  Own only & $w_j\ln(1+\alpha_{ij})$ & None \\
+  Exact & $J(a)-J(a_{-i})$ & True geometry \\
+  Strength sum & $-w_j\ln\big(1+\frac{\alpha_{ij}}{1+A_{-i}}\big)$ & Aligned, true $\alpha$ \\
+  Count only & $-w_j\ln\frac{1+n_j\alpha_{ij}}{1+(n_j-1)\alpha_{ij}}$ & Copies of $i$ \\
+  Own only & $-w_j\ln(1+\alpha_{ij})$ & None \\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -74,5 +84,5 @@ differ only in what they assume about the co-observers.
 \noindent Strength-sum feedback sends the co-observers' true summed strength
 $A_{-i}=\sum_{k\ne i:\,a_k=j}\alpha_{kj}$, one number per target. Count-only feedback sends their
 number $n_j-1$, as if each duplicated robot $i$. Own-only feedback sends nothing, as if robot $i$
-were alone. Under every model the robots play the game their rewards define, and the team is
-scored by $G$.
+were alone. Under every model the robots play the game their costs define, and the team is
+scored by $J$.

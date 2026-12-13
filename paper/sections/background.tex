@@ -5,8 +5,10 @@ set up vehicle--target assignment as a potential game by paying each vehicle its
 contribution, Wolpert and Tumer's wonderful life utility~\cite{wolpert2001}. Choi and
 Lee~\cite{choi2014} pay each sensor the mutual information its measurement adds given the
 others', the same reward for mutual information, and include range-only tracking among their
-examples. Lee, Park and Choi~\cite{lee2018} make it non-myopic. Our game is theirs, with
-linearized range measurements of Gaussian targets.
+examples, and reach equilibria with joint strategy fictitious play~\cite{marden2009jsfp}. Lee,
+Park and Choi~\cite{lee2018} make it non-myopic. Our game is theirs, with
+linearized range measurements of Gaussian targets, stated in costs. Li and
+Marden~\cite{li2013} treat such games as a design tool for distributed optimization.
 
 \emph{Efficiency.} Information gain is submodular when measurements are conditionally
 independent given the target~\cite{krause2005,krause2008}. For submodular welfare,
@@ -15,7 +17,8 @@ smoothness argument~\cite{roughgarden2009} extends such bounds to coarse correla
 Curvature sharpens the greedy guarantee to $1/(1+c)$~\cite{conforti1984}, and Konda et
 al.~\cite{konda2024} get the same factor for equilibria when a resource's value depends only on
 how many agents share it. For that count-based case, Paccagnan, Chandan and
-Marden~\cite{paccagnan2020,chandan2021} design the best rewards by linear programming. The
+Marden~\cite{paccagnan2020,chandan2021} design the best sharing rules by linear
+programming. The
 locally greedy bound of Fisher, Nemhauser and Wolsey~\cite{fisher1978} covers play over many
 epochs.
 
@@ -25,5 +28,5 @@ al.~\cite{atanasov2015} plan non-myopic sensing trajectories by decentralized co
 descent.
 
 \emph{Learning.} Payoff-based log-linear learning~\cite{marden2012} and sample experimentation
-dynamics~\cite{marden2009payoff} need only each robot's own reward. The first selects maximizers
-of the potential, and the second reaches pure equilibria of weakly acyclic games.
+dynamics~\cite{marden2009payoff} need only each robot's own payoff. The first selects
+optimizers of the potential, and the second reaches pure equilibria of weakly acyclic games.

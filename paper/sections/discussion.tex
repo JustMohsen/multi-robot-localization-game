@@ -1,31 +1,31 @@
 \section{Discussion}\label{sec:discussion}
 
-\emph{Geometry.} For range sensing, curvature sets the worst case and the bound is tight. But the
-scenes that reach it need exactly aligned views and unequal robots, their bad equilibria vanish
-under a few degrees of misalignment, and learning leaves them within a few hundred rounds. With
-exact feedback, distributing the decision costs little in practice, and the bound is best read
-as a guarantee against adversarial geometry.
+\emph{Geometry.} Curvature sets the worst case and the bound is tight, but the scenes that reach
+it need exactly aligned views and unequal robots. Their bad equilibria vanish under a few degrees
+of misalignment, and learning leaves them within a few hundred rounds. With exact feedback,
+distributing the decision costs little, and the bound guards against adversarial geometry.
 
-\emph{Feedback.} The exact reward needs the information at the robot's target, which a fusion
-node per target can send back. The cheaper rewards replace it with an assumption about
-teammates, and a wrong assumption costs more than none. The right single number, the teammates'
-summed strength, repairs most of it. The right rule, equal shares, repairs more on average, with a
-weaker guarantee. What's left is direction, which is what the other two numbers of the
-information matrix are worth.
+\emph{Feedback.} The exact cost needs only the information at the robot's target, which a fusion
+node per target can send back. Cheaper costs replace it with an assumption about teammates, and
+a wrong assumption hurts more than none. The teammates' summed strength repairs most of the loss,
+and equal shares repair more on average, with a weaker guarantee. What's left is direction, the
+other two numbers of the information matrix.
 
-\emph{Limits.} Every patrol bound is per epoch. Slew breaks the composition, and myopic play
-can't plan for views that will open later, which non-myopic planners~\cite{lee2018,atanasov2015}
-handle at higher cost. The predicted rewards hold while priors sag less than about half the range
-noise; wider priors need non-Gaussian beliefs. Robots that range one another, or landmarks that
-pay off only in later epochs, need rewards that look ahead. And we haven't looked at whether a
-reward that knows the geometry, such as the Shapley value of each target's gain, can beat
-$1/(1+c)$.
+\emph{Limits and next steps.} Every patrol bound is per epoch, slew breaks the composition, and
+the predicted costs hold only while priors sag less than about half the range noise. Three
+directions follow. \emph{Costs that look ahead:} myopic play can't plan for views that open
+later, and a range to a landmark pays off only through the ranges a robot takes afterwards.
+Non-myopic planners~\cite{lee2018,atanasov2015} handle this centrally; a game version needs a
+state carried across epochs, as in state-based potential games~\cite{marden2012state}.
+\emph{Robots that range one another,} whose positions then correlate directly, so a robot's best
+target depends on how well its teammates know where they are. \emph{Sharing rules that know the
+geometry:} the Shapley value of each target's reduction reduces to equal shares for identical
+robots with aligned views, and whether it beats $1/(1+c)$ in general is open.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Known tools, put together, give a working setup. Pay each robot its marginal contribution to the
-team's information gain, and log-linear learning with exact feedback finds near-optimal
-assignments, as curvature predicts and geometry makes easy. The cheaper feedback models fail in
-opposite directions, and the one that tells a robot more does worse. The same picture holds on
-patrol, with moving targets and with robots unsure of where they are. Non-myopic decisions are
-the natural next step.
+Known tools, put together, give a working setup. Charge each robot its marginal cost in the
+team's uncertainty, and log-linear learning with exact feedback finds near-optimal assignments,
+as curvature predicts and geometry makes easy. The cheaper feedback models fail in opposite
+directions, and the one that tells a robot more does worse. The same picture holds on patrol,
+with moving targets and with robots unsure of where they are.

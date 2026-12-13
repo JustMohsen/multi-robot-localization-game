@@ -6,7 +6,7 @@ range from robot $i$ to target $j$ adds $s_{ij}hh^\T$ to the joint information, 
 $h=E_j^\T u_{ij}-F_i^\T u_{ij}$ and $E_j$, $F_i$ picking out the target and the robot. The team
 still scores what it knows about each target: $\Lambda_j(a)$ in \eqref{eq:objective} becomes the
 inverse of target $j$'s block of the joint covariance. \Cref{prop:potential} needs nothing of
-$G$, so the potential, the existence of equilibria and log-linear learning's pick of the optimum
+$J$, so the potential, the existence of equilibria and log-linear learning's pick of the optimum
 all survive. What can fail is submodularity, and every bound built on it.
 
 \begin{figure*}[t]
@@ -14,11 +14,10 @@ all survive. What can fail is submodularity, and every bound built on it.
 \includegraphics[width=\textwidth]{figures/f11_pose.pdf}
 \caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
 solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
-(b)~$200$ random scenes per point, played for a second epoch after every robot ranged its target
-in the first epoch's optimum from a position uncertain by the given standard deviation; the
-leftmost point is $1\,$mm. (c)~Expected rounds for log-linear learning to leave the stag hunt's
-bad equilibrium, from the learner's Markov chain ($\tau=0.01$, $\omega=0.05$), against the
-estimate for robots that leave one at a time.}
+(b)~$200$ random scenes per point, in the second epoch, after every robot ranged its first-epoch
+target from a position this uncertain; the leftmost point is $1\,$mm. (c)~Expected rounds for
+log-linear learning to leave the bad equilibrium (Markov chain, $\tau=0.01$, $\omega=0.05$),
+against robots that leave one at a time.}
 \label{fig:pose}
 \end{figure*}
 
@@ -58,8 +57,8 @@ Let $S$ be the ranges of an assignment, $S_{<i}$ those of robots before $i$, and
 optimum's. $G$ is monotone, since information never decreases. Applying the ratio to $o_i$ with
 $S_{-i}\subseteq S\cup O_{<i}$, and to $s_i$ with $S_{<i}\subseteq S_{-i}$,
 \begin{align*}
-  \textstyle\sum_iU_i(o_i,a_{-i})&\ge\gamma\,G(O\mid S)\ge\gamma\big[G(O)-G(S)\big],\\
-  \textstyle\sum_iU_i(a)&\le\gamma^{-1}\textstyle\sum_iG(s_i\mid S_{<i})=\gamma^{-1}G(S).
+  \textstyle-\sum_iJ_i(o_i,a_{-i})&\ge\gamma\,G(O\mid S)\ge\gamma\big[G(O)-G(S)\big],\\
+  \textstyle-\sum_iJ_i(a)&\le\gamma^{-1}\textstyle\sum_iG(s_i\mid S_{<i})=\gamma^{-1}G(S).
 \end{align*}
 The CCE condition for always playing $o_i$ chains these into
 $(\gamma^{-1}+\gamma)\,\E\,G(S)\ge\gamma\,G(O)$.
@@ -74,26 +73,24 @@ with a pure equilibrium that earns less than $\varepsilon$ of the optimum.
 \end{proposition}
 
 \begin{proof}
-Take \cref{fig:pose}(a). In the previous epoch R1 ranged beacon A, of weight zero, from $10\,$m.
-Neither position is known along the line through them, and R1 knows its position across it, so
-the range fixed only their offset. R2 knows its position and sees A along the same line. B, of
-weight $1$, lies beyond R1 on the line, and C and D, of weight $w$, lie off it. Every range has
-strength $s$, and B, C and D have variance $\sigma^2$ in each direction. Alone, R1's range to B
-is worth nothing, since R1's position along its view is unknown, and R2's range to A is worth
-nothing, since A weighs nothing. Together, R2 fixes A to variance $1/s$, A fixes R1 to $2/s$
-through the old range, and R1's range to B adds $\ln(1+s\sigma^2/3)$. Each light target adds
-$w\ln(1+s\sigma^2)$. So both pairs, the stags and the hares, are equilibria when
+Take \cref{fig:pose}(a). Last epoch R1 ranged beacon A, of weight zero, from $10\,$m. Neither
+position is known along the line through them (R1's is known across it), so that range fixed
+only their offset. R2 knows its position and sees A along the same line. B, of weight $1$, lies
+beyond R1 on the line, and C and D, of weight $w$, lie off it. Ranges have strength $s$, and B,
+C, D variance $\sigma^2$. Alone, R1's range to B is worth nothing, since R1's position along it
+is unknown, and so is R2's range to A, since A weighs nothing. Together, R2 fixes A to variance
+$1/s$, A fixes R1 to $2/s$, and R1's range to B adds $\ln(1+s\sigma^2/3)$. Each light target adds
+$w\ln(1+s\sigma^2)$, so stags and hares are both equilibria when
 $w\ln(1+s\sigma^2)<\ln(1+s\sigma^2/3)$, and the hares earn
-$2w\ln(1+s\sigma^2)/\ln(1+s\sigma^2/3)$ of the optimum. Choose $w$ small. With large but finite
-uncertainty everything moves continuously, so a proper prior works too.
+$2w\ln(1+s\sigma^2)/\ln(1+s\sigma^2/3)$ of the optimum. Choose $w$ small; a large but finite
+prior works by continuity.
 \end{proof}
 % Q: test_stag_hunt_has_an_arbitrarily_bad_equilibrium
 
 With range noise $0.2\,$m, unit priors on B, C and D, and R1 and A uncertain by $100\,$m, the stag
 pair adds $2.23\,$nats and the hares earn $2.9w$ of it, $14.6\%$ at $w=0.05$.
 
-The bad equilibrium is a coordination failure. Under exact feedback each exit costs the leaving
-robot its whole hare, so the exits sum to $G(a)$ itself, where a submodular $G$ would bound them
+The bad equilibrium is a coordination failure. Each exit costs the leaving robot its whole hare, so the exits sum to $G(a)$ itself, where a submodular $G$ would bound them
 by $(1+c)G(a)-G(\astar)$ (\cref{prop:shallow}). Robots that leave one at a time would wait about
 $1.3\times10^4$ rounds at $13\%$ of the optimum and $5\times10^9$ at $39\%$. Log-linear robots
 experiment independently, though, so both try the stag in the same round with probability

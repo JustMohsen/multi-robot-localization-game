@@ -7,12 +7,13 @@ from the side resolves the direction across it. So the right call depends on how
 adds and on what the team gives up elsewhere.
 
 A central planner could search all $M^N$ assignments of $N$ robots to $M$ targets. A
-distributed team lets each robot choose, and game theory already has the tool for that. Pay each
-robot its marginal contribution to the team objective, and the objective becomes an exact
-potential: when a robot improves its own reward, it improves the team's by the same
+distributed team lets each robot choose, and game theory already has the tool for that. Charge
+each robot its marginal cost, the change it causes in the team's cost, and the team cost becomes
+an exact potential: when a robot lowers its own cost, it lowers the team's by the same
 amount~\cite{arslan2007,wolpert2001}. Choi and Lee~\cite{choi2014} built this game for
 information-gathering sensors. Its equilibria need not be optimal, but information gain is
-submodular, so every equilibrium earns at least half the optimum~\cite{vetta2002}.
+submodular, so every equilibrium achieves at least half the best cost
+reduction~\cite{vetta2002}.
 
 This report doesn't add new machinery. We take these tools, set them up for robots that
 localize targets with range sensors, and work out what they give. The setup is simple enough
@@ -21,14 +22,14 @@ code. Here is what we find.
 \begin{itemize}
   \item \emph{Geometry sets the price.} Two views of a target add up exactly when they are
     orthogonal in the metric of its prior, and otherwise overlap (\cref{lem:pair}). The overlap
-    sets the curvature $c$ of the objective, and the standard argument then gives every coarse
-    correlated equilibrium $1/(1+c)$ of the optimum (\cref{thm:curvature}). Aligned scenes reach
+    sets the curvature $c$ of the problem, and the standard argument then gives every coarse
+    correlated equilibrium $1/(1+c)$ of the best cost reduction (\cref{thm:curvature}). Aligned scenes reach
     the bound (\cref{thm:tight}), but their bad equilibria vanish under a few degrees of
     misalignment, and random scenes sit far above it (\cref{sec:numerics}).
-  \item \emph{Feedback is the real cost.} Telling a robot only how many teammates share its
+  \item \emph{Feedback is where the loss is.} Telling a robot only how many teammates share its
     target can block the optimum (\cref{prop:blocking}), and on random scenes it does worse than
     telling it nothing about them. Sending the teammates' summed strength restores a guarantee
-    (\cref{thm:strength}), and paying count-only rewards by equal shares does better still on
+    (\cref{thm:strength}), and sharing count-only costs equally does better still on
     average (\cref{prop:equal-shares}).
   \item \emph{Learning finds good equilibria.} Bad equilibria under exact feedback are shallow
     (\cref{prop:shallow}), so log-linear learning leaves them within a few hundred rounds
