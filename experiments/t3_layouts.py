@@ -9,6 +9,9 @@ feedback model, and by best replies under three kinds of wrong belief:
 - miscalibrated: one factor per robot, wrong in the same way for all its teammates, all run long;
 - random directions: redrawn each epoch.
 
+Two more teams get count-only feedback but split each target's value equally (the equal-share rule
+of F8), one learning and one taking turns.
+
 Scores are trajectory information over the myopic reference's, which commits each epoch's optimum.
 Differences between teams are paired by layout, with bootstrap 95% intervals. For turn-taking teams
 each epoch's loss is split in two: what the best assignment with the team's own head-count per
@@ -29,10 +32,11 @@ from looktogether.beliefs import (
     misjudged_directions,
     misjudged_strengths,
 )
+from looktogether.design import CountRule, count_rule_rewards
 from looktogether.equilibria import all_profiles
 from looktogether.feedback import Feedback
 from looktogether.layouts import random_patrol
-from looktogether.learners import GameTable
+from looktogether.learners import GameTable, LogLinear, committed, learn
 from looktogether.objective import curvature, one_hot, team_gain
 from looktogether.patrol import (
     Decide,
@@ -51,8 +55,8 @@ LAYOUTS = 50
 EPOCHS = 25
 WANDER = 0.5
 FACTOR = 10.0
-WORKERS = 6
-SPLIT = tuple(f"turns {f}" for f in Feedback)
+WORKERS = 8
+SPLIT = (*(f"turns {f}" for f in Feedback), "turns equal shares")
 
 Believe = Callable[[SensingGame, np.random.Generator], np.ndarray]
 
@@ -67,6 +71,28 @@ def turn_taking(believe: Believe) -> Decide:
         profiles = all_profiles(game.n_robots, game.n_targets)
         seen = believed_rewards(game, profiles, believe(game, rng))
         table = GameTable(seen[None], team_gain(game, profiles)[None], game.n_targets)
+        path = table.profiles(best_replies(table, previous[None, None], 10)[:, 0, 0])
+        return path, path[-1]
+
+    return decide
+
+
+def equal_shares(learning: bool) -> Decide:
+    """Count-only feedback paid by equal shares, negotiated as the other teams do."""
+
+    def decide(
+        game: SensingGame, previous: np.ndarray | None, rng: np.random.Generator
+    ) -> tuple[np.ndarray, np.ndarray]:
+        assert previous is not None
+        profiles = all_profiles(game.n_robots, game.n_targets)
+        gain = team_gain(game, profiles)
+        reward = count_rule_rewards(game, profiles, CountRule.EQUAL_SHARE) / gain.max()
+        table = GameTable(reward[None], (gain / gain.max())[None], game.n_targets)
+        if learning:
+            rule = LogLinear(temperature=0.01, exploration=0.05)
+            history = learn(table, rule, 150, 1, rng, start=previous)
+            choice = table.profiles(committed(table, history, 50)[0, 0])
+            return table.profiles(history[:, 0, 0]), choice
         path = table.profiles(best_replies(table, previous[None, None], 10)[:, 0, 0])
         return path, path[-1]
 
@@ -92,6 +118,8 @@ def policies(n_robots: int, rng: np.random.Generator) -> dict[str, Decide]:
     out["turns random directions"] = turn_taking(
         lambda g, r: misjudged_directions(g, r.uniform(-np.pi / 2, np.pi / 2, size=size(g)))
     )
+    out["learn equal shares"] = equal_shares(learning=True)
+    out["turns equal shares"] = equal_shares(learning=False)
     return out
 
 
@@ -180,6 +208,12 @@ def main() -> None:
             ("turns random strengths", "turns strength_sum"),
             ("turns miscalibrated", "turns strength_sum"),
             ("turns random directions", "turns strength_sum"),
+            ("learn equal shares", "learn count_only"),
+            ("learn equal shares", "learn own_only"),
+            ("learn equal shares", "learn strength_sum"),
+            ("turns equal shares", "turns count_only"),
+            ("turns equal shares", "turns own_only"),
+            ("turns equal shares", "turns strength_sum"),
         ):
             print(f"    {a} - {b}: {paired(score[a], score[b], rng)}")
 

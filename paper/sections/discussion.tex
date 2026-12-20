@@ -4,11 +4,10 @@ The patrol bounds hold per epoch, turning costs break them, and the predictions 
 Robots can always see every target, and targets are never mixed up.
 Next come \emph{costs that look ahead,} as planners do centrally~\cite{lee2018,atanasov2015},
 perhaps through state-based potential games~\cite{marden2012state}. Then \emph{robots that range one another,} and \emph{sharing rules
-that know the geometry,} such as the Shapley value, though its general guarantee is also one
-half~\cite{marden2013}.
+that know the geometry,} such as the Shapley value~\cite{marden2013}.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Charge each robot what it changes in the team's uncertainty, and best replies or a simple learning
-rule find near-optimal assignments: bad cases are rare and easy to escape. The bigger risk is a
-systematically wrong picture of the teammates.
+Charge each robot what it changes in the team's uncertainty, and best replies or learning find
+near-optimal assignments: bad cases are rare and easy to escape. The bigger risk is a
+systematically wrong picture of teammates.

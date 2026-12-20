@@ -57,7 +57,7 @@ $96.0\%$ and $96.4\%$ (\cref{fig:patrol}).
 The sweeper shows a target becoming worth watching. At first its view of the heavy target lines
 up with the herd's, so it watches a light target. By the fourth epoch its view has turned, and the
 same target at the same distance is worth half as much again. Exact feedback follows this, sending
-the sweeper there in $80$ to $100\%$ of runs in epochs four to seven, and in at most $15\%$ before.
+the sweeper there in most runs.
 Own-only feedback piles up instead (\cref{fig:patrol}(c)).
 % Script: experiments/f7_patrol.py
 
@@ -79,20 +79,21 @@ With trajectory information as the team's score, \cref{prop:composition} holds f
 % Q: test_epoch_gains_are_trajectory_information_increments,
 %    test_per_epoch_play_composes_over_the_run
 
-With targets wandering $0.5\,$m per epoch, the gap between feedback models stays open: the random
-walk keeps views overlapping, with curvature $0.92$ late in the run against $0.19$ for still targets.
 % Script: experiments/f10_moving.py
 
 \subsection{Random layouts}\label{sec:layouts}
 
-The arc patrol is one scene, built by hand. So we also drew $200$ patrols at random: three to five
+The arc patrol is built by hand, so we also drew $200$ patrols at random: three to five
 robots on random loops, figure-eights and back-and-forth paths, with three or four targets
-(\cref{tab:layouts}). With still targets everyone ends within $1\%$ of the reference. With wandering targets, exact feedback stays near the
+(\cref{tab:layouts}). With still targets everyone ends within $1\%$ of the reference. With targets wandering $0.5\,$m per
+epoch, views keep overlapping: curvature averages $0.90$ late in the run, against $0.18$ for still
+targets. Exact feedback stays near the
 reference, and count-only falls $13$ points behind it, worse than own-only on $95\%$ of layouts.
 Here the count, read as copies of oneself, really is worse than nothing. The two fail in opposite ways.
 For count-only, $83\%$ of the loss is the wrong robots on the targets, with the right number on each:
 that's blocking (\cref{prop:blocking}). For own-only, $85\%$ is the wrong number, robots piling up while a
-target goes unwatched. Robots
+target goes unwatched. Equal shares (\cref{sec:design}) use the same count and win back three
+quarters of the gap to exact feedback, more than the other cheap options. Robots
 that know directions but misjudge strengths by up to $10$ times, even from one miscalibrated sensor
 each, still get $99\%$ by taking turns.
 % Script: experiments/t3_layouts.py
@@ -100,7 +101,7 @@ each, still get $99\%$ by taking turns.
 \begin{table}[t]
 \centering
 \caption{Trajectory information after $25$ epochs as a share of the myopic reference's: mean (5th
-percentile) over $200$ random layouts.}\label{tab:layouts}
+percentile) over $200$ random layouts. Equal shares use count-only feedback.}\label{tab:layouts}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}
@@ -113,6 +114,7 @@ percentile) over $200$ random layouts.}\label{tab:layouts}
   Strength sum & 0.994 & 0.935 (0.892) & 0.945 (0.895) \\
   Count only & 0.991 & 0.850 (0.769) & 0.871 (0.718) \\
   Own only & 0.993 & 0.941 (0.891) & 0.942 (0.879) \\
+  Equal shares & 0.994 & 0.950 (0.907) & 0.964 (0.926) \\
   \bottomrule
 \end{tabular}
 \end{table}

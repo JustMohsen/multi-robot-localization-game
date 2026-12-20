@@ -26,8 +26,8 @@ realized gain falls short of the prediction by about
   \ln\!\Big(1+\frac{3\alpha^2}{4(1+\alpha)}\frac{\sigma_0^2}{d^2}\Big)\approx
   \ln\!\big(1+\tfrac34\beta^2\big),\qquad\beta=\frac{\sigma_0^2}{d\,\sigma},
 \end{equation}
-the approximation holding for strong ranges. What matters is not how big the prior is next to the distance, but how far it
-bends across the range, $\sigma_0^2/d$, compared with the noise. The prediction stays within $5\%$
+the approximation holding for strong ranges. What matters is how far the prior bends across the range,
+$\sigma_0^2/d$, compared with the noise. The prediction stays within $5\%$
 while $\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9$ and $100$. Past that, the filter also grows overconfident.
 % Q: test_small_priors_match_the_prediction, test_curvature_loss_predicts_the_monte_carlo,
 %    test_large_priors_make_the_estimator_overconfident
@@ -35,7 +35,7 @@ while $\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9
 
 The example and the patrol sit inside the safe range. In \cref{fig:scene}, $\beta=0.3$, and R1 alone on T1 gets
 $97\%$ of its predicted gain; robots on opposite sides of a target cancel the bending and get
-$99.8\%$. Under a $3\,$m prior R1 gets only $56\%$. On the patrol the realized information
+$99.8\%$. On the patrol the realized information
 stays within $2\%$ of the prediction and ends $0.5\%$ short, moving targets are tracked as
 honestly, and re-planning from the filter's estimates changes nothing measurable.
 % Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,

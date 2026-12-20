@@ -36,7 +36,7 @@ robots' marginal values. That gives $(\gamma^{-1}+\gamma)\,\E\,G(a)\ge\gamma\,G(
 \end{proof}
 % Q: test_a_used_pose_breaks_submodularity_but_not_the_bound
 
-At $\gamma=1$ this is Vetta's half again, but nothing keeps $\gamma$ away from zero.
+But nothing keeps $\gamma$ away from zero.
 
 \begin{proposition}[Stag hunt]\label{prop:stag}
 For every $\varepsilon>0$ there is a scene with two robots, each choosing between two targets,
@@ -54,14 +54,13 @@ it as bad as you like.
 This is a coordination failure: leaving costs each robot its whole light target, so the
 shallowness of \cref{prop:shallow} is gone. Robots leaving one at a time could wait
 billions of rounds. Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
-levels off at $1{,}760$ rounds (\cref{fig:pose}(c)), over ten times the swap. A trap
+levels off at $1{,}760$ rounds (\cref{fig:pose}(c)). A trap
 that $k$ robots must leave together takes on the order of $\omega^{-k}$ rounds.
 % Q: test_leaving_the_hare_takes_both_robots_at_once
 
 On random scenes the effect is mild. With three robots and three targets, every robot ranging its
 first-epoch target from a position uncertain by $0.25$ to $4\,$m, and a second epoch played from
-the same positions (\cref{fig:pose}(b)), diminishing returns fail in $45$ to $62\%$ of scenes, with
-$\gamma$ as low as $0.51$. Yet the worst equilibrium gets $99.4\%$ of the optimum on average and
+the same positions (\cref{fig:pose}(b)), diminishing returns fail in $45$ to $62\%$ of scenes. Yet the worst equilibrium gets $99.4\%$ of the optimum on average and
 never less than $81\%$. Uncertain positions weaken
 every range (\cref{lem:one-range}), and weak ranges barely overlap.
 % Script: experiments/f11_pose.py

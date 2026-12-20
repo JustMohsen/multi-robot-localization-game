@@ -174,3 +174,11 @@ Asked for after a review of the science and a search of the closest papers.
 7. **Taking turns beats learning** under exact feedback (+1.2 points wandering). Learning here has 150 rounds per epoch.
 8. **Limits.** The reference is myopic, not the best plan. Targets random-walk about fixed starts. All views are always possible: no maximum range or occlusion.
 9. **Cut to make room:** the arc patrol's curvature figures, the sweeper's nats and angle, and its wandering results by feedback model. F7 and F10 still print them. Also the worked numbers for lost diminishing returns, the crossover formula, the NEES value and the one-at-a-time escape times; their tests stay.
+
+## Equal shares on patrol
+
+1. **Same 200 layouts, same seeds.** Two teams were added to `t3_layouts.py`; every earlier team's numbers are unchanged.
+2. **Result.** With wandering targets, count only paid by equal shares reaches 0.950 learning and 0.964 taking turns. That is +9.9 points over marginal count only (95% interval 9.3 to 10.7) and +9.3 (8.3 to 10.4), about three quarters of the gap to exact feedback both ways. It also beats own only (+0.9 and +2.2) and strength sums (+1.5 and +1.9), every interval clear of zero. With still targets it makes no practical difference.
+3. **Likely why.** The loss from wrong robots falls from 15.7% to 4.2% of the epoch optimum, and from wrong head-counts from 3.3% to 1.9%. A count-only robot under marginal cost thinks a second view is worth at most ln 2 times the weight, however strong it is; an equal share keeps growing with its own strength, so strong robots still claim the targets they see well.
+4. **Recommendation:** with one number per target to send, send the count and share equally. It need not have a potential and only the 1/N guarantee, so this is an empirical case, not a worst-case one.
+5. **Cut to make room:** the arc patrol's line on wandering targets and the sweeper's percentages, R1's 56% under a 3 m prior, and the lowest $\gamma$ on random scenes.
