@@ -1,4 +1,4 @@
-"""Every number stated in the proposal, reproduced from the engine and from the closed forms."""
+"""The numbers in the paper's worked examples, reproduced from the engine and from the closed forms."""
 
 from __future__ import annotations
 
