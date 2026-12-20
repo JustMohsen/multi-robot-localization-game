@@ -36,8 +36,8 @@ $HP_0H^\T=\left[\begin{smallmatrix}\alpha_a&\eta\\ \eta&\alpha_b\end{smallmatrix
 \end{proof}
 % Q (sensing): test_pair_gain_matches_log_det, test_views_add_exactly_iff_orthogonal_in_prior_metric
 
-In words: watching together is never better than watching apart. There is no synergy to find,
-only overlap to avoid. With a round prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$
+In words: two views of a target are never worth more than the sum of what each is worth alone.
+There is no synergy to find, only overlap to avoid. With a round prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$
 between the views, so angles count modulo $\pi$: two robots on opposite sides of a target see
 the same direction. And three views in the plane always overlap somewhere.
 % Q (sensing): test_angles_count_modulo_pi
@@ -166,12 +166,12 @@ $(0,1)$.
 
 \begin{proposition}[Count only~\cite{milchtaich1996}]\label{prop:count}
 Under count-only feedback a robot's cost depends only on its target and on how many robots share
-it, and rises with that number: a congestion game. So a Nash equilibrium exists, and some path of
+it, and rises with that number: a congestion game with player-specific costs. So a Nash equilibrium exists, and some path of
 best replies reaches it from anywhere.
 \end{proposition}
 % Q: test_count_only_always_has_an_equilibrium, test_count_only_rewards_fall_with_crowding
 
-Such games needn't have a potential, and their equilibria have no efficiency guarantee at all.
+Unlike standard congestion games, these needn't have a potential, and their equilibria have no efficiency guarantee at all.
 This happens when robots differ.
 
 \begin{proposition}[Blocking]\label{prop:blocking}

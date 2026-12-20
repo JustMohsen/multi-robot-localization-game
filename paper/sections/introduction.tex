@@ -5,7 +5,8 @@ one turn to a second target? A range sensor measures distance, so it pins a targ
 the line of sight but says little about the direction across it. A second robot looking along
 the same line mostly repeats the first. A robot looking from the side fills in what the first
 one missed. So whether to double up depends on the angle between the views, and on what the team
-gives up elsewhere.
+gives up elsewhere. The question comes up throughout robot state estimation: an estimate is only as
+good as the measurements behind it, so choosing what to measure is part of the job.
 
 A central planner could try every assignment, but there are $M^N$ of them for $N$ robots and $M$
 targets, and it needs everyone's information in one place. A distributed team lets each robot
@@ -18,7 +19,9 @@ team's best plan. Because information has diminishing returns, the standard theo
 every equilibrium at least half of the best possible improvement~\cite{vetta2002}.
 
 This report doesn't invent new machinery. We take these tools, set them up for robots that
-localize targets with range sensors, and work out what they say. Here is what we find.
+localize targets with range sensors, and work out what they say. What we add is the working-out:
+what viewing angle does to the equilibria, how each kind of missing information fails, and when
+that matters on patrol. Here is what we find.
 \begin{itemize}
   \item \emph{Geometry sets the worst case.} Two views add up fully only when they are
     perpendicular, in a sense that accounts for the prior, and otherwise overlap

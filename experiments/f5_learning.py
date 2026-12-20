@@ -8,8 +8,8 @@
 
 Committed profile: the joint profile played most over the last WINDOW rounds.
 
-Both learners also run under strength-sum feedback on the scenes of (c), from a separate random
-stream so the figure's runs are unchanged; those results are printed for the text.
+Both learners also run under strength-sum and own-only feedback on the scenes of (c), from separate
+random streams so the figure's runs are unchanged; those results are printed for the text.
 """
 
 from __future__ import annotations
@@ -169,26 +169,27 @@ def scenes_panel(ax: Axes, rng: np.random.Generator) -> dict[str, np.ndarray]:
     return out
 
 
-def strength_sum_scenes(rng: np.random.Generator) -> dict[str, np.ndarray]:
-    """Panel (c)'s scenes under strength-sum feedback: final committed shares, for the text.
+def text_scenes(feedback: Feedback, rng: np.random.Generator) -> dict[str, np.ndarray]:
+    """Panel (c)'s scenes under feedback the figure leaves out: final committed shares, for the text.
 
-    Log-linear learning selects the maximizer of the aligned surrogate G^, the potential of this
-    feedback; its true share is reported as "surrogate optimum".
+    Log-linear learning selects the maximizer of the aligned surrogate G^, the potential of
+    strength-sum feedback; its true share is reported as "surrogate optimum".
     """
     games = scene_games()
     parts: dict[str, list[np.ndarray]] = {}
     last = np.array([SCENE_ROUNDS])
     for shape in SHAPES:
         group = [g for g in games if (g.n_robots, g.n_targets) == shape]
-        table = GameTable.build(group, Feedback.STRENGTH_SUM)
+        table = GameTable.build(group, feedback)
         nash = np.stack([nash_mask(table.reward[s], table.n_targets) for s in range(table.n_games)])
         parts.setdefault("worst equilibrium", []).append(
             np.where(nash, table.share, np.inf).min(axis=1)
         )
-        surrogate = np.stack([aligned_gain(g, all_profiles(*shape)) for g in group])
-        parts.setdefault("surrogate optimum", []).append(
-            table.share[np.arange(table.n_games), surrogate.argmax(axis=1)]
-        )
+        if feedback is Feedback.STRENGTH_SUM:
+            surrogate = np.stack([aligned_gain(g, all_profiles(*shape)) for g in group])
+            parts.setdefault("surrogate optimum", []).append(
+                table.share[np.arange(table.n_games), surrogate.argmax(axis=1)]
+            )
         for name, (learner, _) in LEARNERS.items():
             history = learn(table, learner, SCENE_ROUNDS, SCENE_RUNS, rng)
             parts.setdefault(name, []).append(committed_share(table, history, last)[0].ravel())
@@ -250,12 +251,13 @@ def main() -> None:
             line += f" | mean@{at[[0, 4, 8, 12]].tolist()} {np.round(mean[[0, 4, 8, 12]], 3)}"
             line += f" within 1% of final by round {settle}"
         print(line)
-    print("random scenes under strength-sum feedback, committed share at the last round:")
-    for key, value in strength_sum_scenes(np.random.default_rng([SEED, 4])).items():
-        print(
-            f"  {key:36s} mean {value.mean():.3f} p5 {np.quantile(value, 0.05):.3f} "
-            f"min {value.min():.3f} below 0.99 {np.mean(value < 0.99):.2f}"
-        )
+    for stream, feedback in ((4, Feedback.STRENGTH_SUM), (5, Feedback.OWN_ONLY)):
+        print(f"random scenes under {feedback} feedback, committed share at the last round:")
+        for key, value in text_scenes(feedback, np.random.default_rng([SEED, stream])).items():
+            print(
+                f"  {key:36s} mean {value.mean():.3f} p5 {np.quantile(value, 0.05):.3f} "
+                f"min {value.min():.3f} below 0.99 {np.mean(value < 0.99):.2f}"
+            )
 
 
 if __name__ == "__main__":

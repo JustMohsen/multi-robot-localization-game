@@ -18,10 +18,11 @@ random scenes.
 
 Bad geometry alone costs little there. The larger losses came from robots with a wrong picture of
 their teammates, and the kind of mistake matters: random errors do little, while always assuming the
-same wrong thing does a lot.
+same wrong thing does a lot. So when is it worth telling robots how their views overlap? Mostly when
+views keep overlapping, as when targets wander and sensors reach far. When views rarely overlap, it
+hardly matters.
 
 If robots can share only one number per target, we would send the count and split the cost equally.
 That did best of the cheap options in our patrols, but the case is empirical: its guarantee shrinks
-as the team grows, while strength sums keep a quarter of the optimum. When views rarely overlap, the
-choice hardly matters. When robots aren't sure where they are, the guarantees can fail, though our
+as the team grows, while strength sums keep a quarter of the optimum. When robots aren't sure where they are, the guarantees can fail, though our
 random scenes did fine.
