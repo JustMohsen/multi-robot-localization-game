@@ -248,7 +248,24 @@ $\rho\ge\frac12$ do the rest.
 \end{proof}
 % Q: test_strength_sum_equilibria_meet_their_bound, test_aligned_curvature_matches_its_definition
 
-On the blocking scene, S now sees that it would add $\ln[1+A/(1+\varepsilon)]$ beside W, more than
-$\ln2$, so blocking disappears. On the piling-up scene views are aligned, so strength sums are
-exact there.
+On the blocking scene, S now sees what it would really add beside W, so blocking disappears.
 % Q: test_strength_sum_lifts_count_only_blocking, test_strength_sum_is_optimal_on_the_herding_scene
+
+All three cheap models are wrong beliefs about the teammates, and one bound covers any such belief.
+Say a belief is off by $\kappa$ if, for each robot, the ratio of the cost it believes to its true
+cost varies by at most a factor $\kappa$ across assignments.
+
+\begin{proposition}[Wrong beliefs]\label{prop:beliefs}
+If the robots' beliefs are off by $\kappa$, every CCE of the game they think they play gets at least
+$G(\astar)/(\kappa+c)$. Robots that know their teammates' directions but misjudge their strengths by
+up to a factor $k$ have $\kappa\le k^2$, or $\kappa\le k$ if they only overrate or only underrate
+them.
+\end{proposition}
+% Q (beliefs): test_every_feedback_model_is_a_belief, test_any_belief_meets_the_distortion_bound,
+%    test_strength_errors_bound_the_distortion_and_the_loss
+
+\noindent\emph{Why:} what looks best under such a belief is within a factor $\kappa$ of best in
+truth, and bounds like \cref{thm:curvature} carry over to approximate
+equilibria~\cite{roughgarden2009}. No constant survives large errors: robots that overrate each other
+$k$ times can stay in swaps whose share shrinks like $1/\sqrt k$.
+% Q (beliefs): test_overestimated_teammates_keep_ever_worse_swaps

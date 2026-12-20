@@ -60,11 +60,17 @@ is below own-only's in $56\%$ of scenes, but the same count with equal shares do
 (\cref{sec:design}). It's also a worst case: best replies from the best solo targets
 average $0.923$ under count-only, level with own-only's $0.924$, though its worst scene is still
 lower, $33\%$ against $49\%$. Strength sums correct the picture, still with
-one number per target, and clear their guarantee from \cref{thm:strength} on every scene. They win
-back $0.093$ of count-only's average loss of $0.143$ against exact feedback; the rest is the price
-of ignoring directions. That only ties own-only on the average worst equilibrium, but best replies
-under strength sums get $0.952$.
+one number per target, and clear their guarantee from \cref{thm:strength} on every scene. They only
+tie own-only on the average worst equilibrium, but best replies under them get $0.952$.
 % Script: experiments/t1_baselines.py
+
+Which mistakes matter? We gave each robot random errors about each teammate. Strengths off by up to
+$10$ times either way barely hurt: the worst equilibrium averages $0.962$, against $0.972$ with no
+errors. Only overrating teammates gives $0.941$, and only underrating them $0.981$. Directions off by
+up to $20^\circ$ cost almost nothing, and even random ones give $0.943$, more than the $0.922$ of
+strength sums, which take every view as aligned. So random mistakes are mostly harmless. What
+hurts is a systematic one: always seeing full overlap, or, like own-only, none.
+% Script: experiments/t2_beliefs.py
 % Script: experiments/f6_feedback.py
 
 \subsection{Sharing the cost differently}\label{sec:design}

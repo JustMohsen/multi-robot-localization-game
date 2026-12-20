@@ -28,8 +28,8 @@ localize targets with range sensors, and work out what they say. Here is what we
     removes their bad equilibria, and random scenes do far better (\cref{sec:numerics}).
   \item \emph{A wrong picture of the teammates is where the loss is.} Robots that know only how
     many share their target, and take them for copies of themselves, can get badly stuck
-    (\cref{prop:blocking}). Sending their combined strength, or sharing the cost equally, avoids
-    the worst of it (\cref{thm:strength,sec:design}).
+    (\cref{prop:blocking}). Random mistakes do little harm;
+    systematic ones do (\cref{prop:beliefs,sec:numerics}).
   \item \emph{Good plans are easy to find.} Taking turns at best replies is enough when robots can
     price every target. When they see only their own cost, a simple learning rule gets there in a
     few hundred rounds, because bad equilibria are shallow (\cref{sec:learning}).

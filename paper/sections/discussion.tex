@@ -1,24 +1,14 @@
-\section{Discussion}\label{sec:discussion}
+\section{Limits and next steps}\label{sec:discussion}
 
-\emph{Geometry.} Curvature sets the worst case, but the scenes that reach it need perfectly
-aligned views and unequal robots. With exact feedback, letting robots decide for themselves costs
-little; the bound guards against adversarial geometry.
-
-\emph{Feedback.} The cheap versions guess about the teammates, and a wrong guess can hurt more
-than none. Total strength or equal shares repair most of the damage; what's left is direction.
-
-\emph{Limits and next steps.} The patrol bounds hold per epoch, turning costs break them, and
-the predictions need small priors. Next come
-\emph{costs that look ahead:} myopic robots can't plan for views that open later, or for a range
-to a landmark that only pays off through later ranges; planners do this
-centrally~\cite{lee2018,atanasov2015}, and a game version needs a state carried across epochs, as
-in state-based potential games~\cite{marden2012state}. \emph{Robots that range one another,} which
-ties their position errors together directly. \emph{Sharing rules that know the geometry,} such as
-the Shapley value, though its general guarantee is also one half~\cite{marden2013}.
+The patrol bounds hold per epoch, turning costs break them, and the predictions need small priors.
+Next come \emph{costs that look ahead:} planners do this centrally~\cite{lee2018,atanasov2015}, and
+a game version needs a state carried across epochs, as in state-based potential
+games~\cite{marden2012state}. Then \emph{robots that range one another,} and \emph{sharing rules
+that know the geometry,} such as the Shapley value, though its general guarantee is also one
+half~\cite{marden2013}.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Charge each robot what it changes in the team's
-uncertainty, and best replies or a simple learning rule find near-optimal assignments, since the
-bad cases geometry allows are rare and easy to escape. The bigger risk is a robot with the wrong
-picture of its teammates.
+Charge each robot what it changes in the team's uncertainty, and best replies or a simple learning
+rule find near-optimal assignments: bad cases are rare and easy to escape. The bigger risk is a
+systematically wrong picture of the teammates.
