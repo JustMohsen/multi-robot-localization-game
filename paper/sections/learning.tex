@@ -5,7 +5,13 @@ at best replies is enough: on the $10{,}000$ scenes of \cref{sec:numerics}, star
 targets, it gets $99.2\%$ of the optimum on average, usually after one round. A central greedy
 planner gets $99.3\%$. Learning is for robots that can't do this. We test two rules in which each
 robot sees only its own target and cost, nothing about the others, so they run unchanged under any
-feedback. Costs are divided by $G(\astar)$, so temperatures are in units of the optimum.
+feedback. Costs are divided by $G(\astar)$, so temperatures are in units of the optimum. Real
+robots don't know $G(\astar)$, but don't need it: with costs in nats and one fixed $\tau$ between
+$0.01$ and $0.1$ for every scene, log-linear learning under exact feedback still gets $97$ to $99\%$
+on random scenes and $98\%$ on the random patrols of \cref{sec:layouts}. At $\tau=1$ it drops to
+$85\%$ and $90\%$.
+% Script: experiments/t7_temperature.py
+% Q: test_rewards_in_nats_learn_like_normalized_ones_at_the_scaled_temperature
 % Script: experiments/t1_baselines.py
 % Q: test_best_replies_settle_at_an_equilibrium
 
@@ -38,7 +44,7 @@ $\delta=0.005$.}
 \subsection{Bad equilibria are shallow}
 
 To leave an equilibrium a robot has to accept a worse cost for a while. \Cref{thm:curvature}
-limits how much worse.
+limits how much.
 
 \begin{proposition}[Shallow equilibria]\label{prop:shallow}
 Under exact feedback every Nash equilibrium $a$ satisfies
@@ -55,9 +61,8 @@ Add \eqref{eq:smooth} to $-\sum_iJ_i(a)\le G(a)$.
 Each term on the left is how much a robot's cost rises if it takes the first step toward the
 optimum. The worse the equilibrium, the smaller the sum, and at the bound it's zero. In the swap
 at $S=19$, $W=4$, the first step out costs $\Delta=2\ln(1+W)-\ln(1+S+W)=0.041$ nats, $0.7\%$ of
-the optimum. Under count-only feedback the moving robot thinks the weak robot already there is a
-copy of itself, and the step costs $\Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S}=0.94$ nats,
-$23$ times more.
+the optimum. Under count-only feedback, which takes the weak robot already there for a copy, it
+costs $\Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S}=0.94$ nats, $23$ times more.
 % Q: test_swap_barriers_match_rewards, test_canonical_swap_barriers
 
 \subsection{Escaping the swap, and random scenes}
@@ -76,7 +81,6 @@ after $3000$.
 % Script: experiments/f5_learning.py
 
 On random scenes (\cref{fig:learning}(c)), both rules commit to $99\%$ of the optimum on average
-under exact feedback, above the average worst equilibrium of $97.4\%$; log-linear learning gets
-within a point of that by round $250$. Under count-only feedback both settle at $0.90$ to $0.92$. Strength sums land between, at $0.951$ and $0.958$. The feedback sets the
+under exact feedback; log-linear learning gets within a point of that by round $250$. Under count-only feedback both settle at $0.90$ to $0.92$. Strength sums land between, at $0.951$ and $0.958$. The feedback sets the
 ceiling, not the learning rule.
 % Script: experiments/f5_learning.py

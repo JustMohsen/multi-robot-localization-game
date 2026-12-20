@@ -13,6 +13,9 @@ Two more teams get count-only feedback but split each target's value equally (th
 of F8), one learning and one taking turns.
 
 Scores are trajectory information over the myopic reference's, which commits each epoch's optimum.
+A second score is how well the team knows where the targets are now: how much larger its
+uncertainty ellipses are than the reference's, the weighted geometric mean over targets and the
+last LATE epochs.
 Differences between teams are paired by layout, with bootstrap 95% intervals. For turn-taking teams
 each epoch's loss is split in two: what the best assignment with the team's own head-count per
 target would win back (wrong robots), and the rest (wrong head-count).
@@ -54,6 +57,7 @@ TEAMS = ((3, 3), (4, 3), (5, 3), (5, 4))
 LAYOUTS = 50
 EPOCHS = 25
 WANDER = 0.5
+LATE = 15
 FACTOR = 10.0
 WORKERS = 8
 SPLIT = (*(f"turns {f}" for f in Feedback), "turns equal shares")
@@ -139,10 +143,18 @@ def split_loss(patrol: Patrol, run: PatrolRun) -> tuple[float, float]:
     return float(np.mean(robots)), float(np.mean(heads))
 
 
-def run_layout(job: tuple[int, int]) -> dict[str, dict[str, tuple[float, float]]]:
-    """{still or wandering: {policy: (information over the reference's, mean epoch share)}}."""
+def area_ratio(patrol: Patrol, run: PatrolRun, reference: PatrolRun) -> float:
+    """Ellipse area over the reference's, a weighted geometric mean over targets and late epochs.
+    The log-det of a 2x2 covariance is twice its ellipse's log-area."""
+    gap = reference.team_information[-LATE:] - run.team_information[-LATE:]
+    return float(np.exp(gap.mean() / patrol.weight.sum() / 2))
+
+
+def run_layout(job: tuple[int, int]) -> dict[str, dict[str, tuple[float, ...]]]:
+    """{still or wandering: {policy: (information over the reference's, mean epoch share,
+    ellipse area over the reference's)}}."""
     team, layout = job
-    out: dict[str, dict[str, tuple[float, float]]] = {}
+    out: dict[str, dict[str, tuple[float, ...]]] = {}
     for kind, wander in (("still", 0.0), ("wandering", WANDER)):
         patrol = random_patrol(
             np.random.default_rng([SEED, team, layout]), *TEAMS[team], diffusion=wander**2 / 6.0
@@ -154,13 +166,17 @@ def run_layout(job: tuple[int, int]) -> dict[str, dict[str, tuple[float, float]]
             curvature(patrol.epoch_game(k, reference.prior[k], None))
             for k in range(EPOCHS - 10, EPOCHS)
         ]
-        row = {"late curvature": (float(np.mean(late)), np.nan)}
+        row: dict[str, tuple[float, ...]] = {"late curvature": (float(np.mean(late)), np.nan)}
         choices = policies(patrol.n_robots, np.random.default_rng([SEED, team, layout, 1]))
         for i, (name, decide) in enumerate(choices.items()):
             rng = np.random.default_rng([SEED, team, layout, 2, i])
             run = run_patrol(patrol, decide, EPOCHS, rng, start)
             share = float(np.mean(run.gain / run.optimum))
-            row[name] = (float(run.trajectory_information[-1] / total), share)
+            row[name] = (
+                float(run.trajectory_information[-1] / total),
+                share,
+                area_ratio(patrol, run, reference),
+            )
             if name in SPLIT:
                 row[f"split {name}"] = split_loss(patrol, run)
         out[kind] = row
@@ -184,6 +200,11 @@ def main() -> None:
         score = {n: np.array([r[kind][n][0] for r in results]) for n in results[0][kind]}
         share = {n: np.array([r[kind][n][1] for r in results]) for n in results[0][kind]}
         curv = score.pop("late curvature")
+        area = {
+            n: np.array([r[kind][n][2] for r in results])
+            for n in results[0][kind]
+            if len(results[0][kind][n]) == 3
+        }
         print(f"\n{kind} targets, {len(jobs)} layouts, late curvature {curv.mean():.2f}")
         for name in SPLIT:
             robots, heads = score.pop(f"split {name}").mean(), share[f"split {name}"].mean()
@@ -195,7 +216,8 @@ def main() -> None:
             by_team = " ".join(f"{x[team == t].mean():.3f}" for t in range(len(TEAMS)))
             print(
                 f"  {name:26s} info/ref mean {x.mean():.3f} p5 {np.quantile(x, 0.05):.3f} "
-                f"min {x.min():.3f} | by team {by_team} | epoch share {share[name].mean():.3f}"
+                f"min {x.min():.3f} | by team {by_team} | epoch share {share[name].mean():.3f} "
+                f"| ellipse area {np.exp(np.log(area[name]).mean()):.3f}"
             )
         for a, b in (
             ("learn exact", "learn count_only"),
@@ -216,6 +238,9 @@ def main() -> None:
             ("turns equal shares", "turns strength_sum"),
         ):
             print(f"    {a} - {b}: {paired(score[a], score[b], rng)}")
+        for how in ("learn", "turns"):
+            worse = area[f"{how} count_only"] > area[f"{how} own_only"]
+            print(f"    {how}: count only's ellipses larger than own only's on {worse.mean():.0%}")
 
 
 if __name__ == "__main__":

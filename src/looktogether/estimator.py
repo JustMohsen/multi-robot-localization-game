@@ -248,7 +248,10 @@ def monte_carlo(
 
 
 def curvature_loss(
-    alpha: npt.ArrayLike, prior_std: npt.ArrayLike, distance: npt.ArrayLike
+    alpha: npt.ArrayLike,
+    prior_std: npt.ArrayLike,
+    distance: npt.ArrayLike,
+    lateral_std: npt.ArrayLike | None = None,
 ) -> FloatArray:
     """Second-order prediction of the gain one range loses to its curvature, nats.
 
@@ -258,9 +261,15 @@ def curvature_loss(
     second moment (alpha / (1 + alpha))^2 E[t^4] / (4 d^2) = (alpha / (1 + alpha))^2 3 sigma0^4 /
     (4 d^2) on top of the predicted sigma0^2 / (1 + alpha). The realized gain is ln(1 + alpha)
     less the returned value, ln(1 + 3 alpha^2 sigma0^2 / (4 (1 + alpha) d^2)).
+
+    For an elliptical prior, `prior_std` is its standard deviation along the view and
+    `lateral_std` the one across it, whose fourth power sets E[t^4]. Any correlation between the
+    two is ignored.
     """
     a = np.asarray(alpha, dtype=float)
-    r = np.asarray(prior_std, dtype=float) / np.asarray(distance, dtype=float)
+    along = np.asarray(prior_std, dtype=float)
+    across = along if lateral_std is None else np.asarray(lateral_std, dtype=float)
+    r = across**2 / (along * np.asarray(distance, dtype=float))
     return np.asarray(np.log1p(0.75 * a**2 / (1.0 + a) * r**2))
 
 
@@ -332,7 +341,7 @@ class Tracking:
     @property
     def raw_realized(self) -> FloatArray:
         """(K+1, M) ln det P0 - ln det E[e e^T], with no twin to cancel sampling error."""
-        return np.asarray(logdet2(self.prior_info) - logdet2(self.error_cov))
+        return np.asarray(-logdet2(self.prior_info) - logdet2(self.error_cov))
 
 
 def _draw_targets(patrol: Patrol, n_trials: int, rng: np.random.Generator) -> FloatArray:

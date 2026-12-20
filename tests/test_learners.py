@@ -223,3 +223,17 @@ def test_online_learning_plays_what_the_table_plays(
             assert np.array_equal(table.profiles(tabled[:, 0, 0]), online)
             choice = committed(table, tabled, 50)[0, 0]
             assert np.array_equal(table.profiles(choice), most_played(online[-50:]))
+
+
+def test_rewards_in_nats_learn_like_normalized_ones_at_the_scaled_temperature() -> None:
+    game = swapped_scene()
+    normalized = GameTable.build([game], Feedback.EXACT)
+    nats = GameTable.build([game], Feedback.EXACT, normalize=False)
+    optimum = float(nats.reward.max() / normalized.reward.max())
+    assert np.allclose(nats.reward, optimum * normalized.reward)
+    assert np.array_equal(nats.share, normalized.share)
+    a, b = (
+        learn(table, LogLinear(temperature=tau, exploration=0.1), 300, 20, np.random.default_rng(3))
+        for table, tau in ((normalized, 0.05), (nats, 0.05 * optimum))
+    )
+    assert np.array_equal(a, b)

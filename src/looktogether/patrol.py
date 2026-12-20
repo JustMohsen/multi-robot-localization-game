@@ -349,19 +349,23 @@ class Negotiation(BaseModel):
     learner: Learner = LogLinear(temperature=0.01, exploration=0.05)
     rounds: int = Field(default=40, ge=1)
     window: int = Field(default=20, ge=1, description="Commit to the most played of these.")
+    normalize: bool = Field(
+        default=True,
+        description="Divide rewards by the epoch's optimum, which real robots don't know.",
+    )
 
     def __call__(
         self, game: SensingGame, previous: IntArray | None, rng: np.random.Generator
     ) -> tuple[IntArray, IntArray]:
         window = min(self.window, self.rounds)
         if enumerable(game):
-            table = GameTable.build([game], self.feedback)
+            table = GameTable.build([game], self.feedback, self.normalize)
             history = learn(table, self.learner, self.rounds, 1, rng, start=previous)
             choice = committed(table, history, window)
             return table.profiles(history[:, 0, 0]), table.profiles(choice[0, 0])
         if not isinstance(self.learner, LogLinear):
             raise ValueError("games too large to enumerate are negotiated by log-linear learning")
-        scale = float(team_gain(game, best_assignment(game)))
+        scale = float(team_gain(game, best_assignment(game))) if self.normalize else 1.0
         played = learn_online(
             game, self.feedback, self.learner, self.rounds, rng, scale, start=previous
         )

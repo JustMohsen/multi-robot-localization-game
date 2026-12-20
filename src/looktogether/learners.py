@@ -6,7 +6,9 @@ independent runs of each. A profile is stored as its index in `itertools.product
 
 Rewards are divided by each game's optimal team gain G(a*) before learning, so the optimum is 1:
 the normalization Marden and Shamma assume, and what makes one temperature comparable across
-scenes. Learning curves are scored by the true G, also as a share of the optimum.
+scenes. Robots don't know G(a*), so `GameTable.build(..., normalize=False)` leaves rewards in nats,
+and the temperature is then in nats too. Learning curves are scored by the true G, as a share of
+the optimum.
 
 Payoff-based log-linear learning (Marden and Shamma 2012, Sec. 6). State [a(t-1), a(t), x(t)],
 where x_i(t) = 1 if robot i experimented at t. At t + 1 each robot, simultaneously:
@@ -63,7 +65,9 @@ class LogLinear(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    temperature: float = Field(gt=0, description="tau, in units of the optimal team gain.")
+    temperature: float = Field(
+        gt=0, description="tau, in the rewards' units: the optimal gain, or nats if not normalized."
+    )
     exploration: float = Field(gt=0, le=1, description="omega, per robot per round.")
 
 
@@ -85,7 +89,8 @@ Learner = LogLinear | SampleExperimentation
 class GameTable:
     """Normalized rewards and true shares over every profile of S games of one shape.
 
-    reward: (S, P, N), each robot's reward under the feedback model, divided by G(a*).
+    reward: (S, P, N), each robot's reward under the feedback model, divided by G(a*)
+    unless built with `normalize=False`.
     share: (S, P), the true team gain G(a) / G(a*).
     """
 
@@ -94,7 +99,9 @@ class GameTable:
     n_targets: int
 
     @classmethod
-    def build(cls, games: Sequence[SensingGame], feedback: Feedback) -> GameTable:
+    def build(
+        cls, games: Sequence[SensingGame], feedback: Feedback, normalize: bool = True
+    ) -> GameTable:
         n_robots, n_targets = games[0].n_robots, games[0].n_targets
         if any((g.n_robots, g.n_targets) != (n_robots, n_targets) for g in games):
             raise ValueError("every game in a table must have the same shape")
@@ -103,7 +110,9 @@ class GameTable:
         optimum = gain.max(axis=1, keepdims=True)
         optimum = np.where(optimum > 0, optimum, 1.0)  # a team that sees nothing gains nothing
         reward = np.stack([rewards(g, profiles, feedback) for g in games])
-        return cls(reward / optimum[:, :, None], gain / optimum, n_targets)
+        if normalize:
+            reward = reward / optimum[:, :, None]
+        return cls(reward, gain / optimum, n_targets)
 
     @property
     def n_games(self) -> int:

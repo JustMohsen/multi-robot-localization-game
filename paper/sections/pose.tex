@@ -1,8 +1,7 @@
 \section{Robots unsure of where they are}\label{sec:pose}
 
 So far every robot knows its own position. Now suppose each robot's position is uncertain too,
-with a Gaussian prior, and the team estimates robots and targets together but is still scored
-only on the targets. \Cref{prop:potential} never used the form of $J$, so the potential, the
+and the team estimates robots and targets together but is still scored only on the targets. \Cref{prop:potential} never used the form of $J$, so the potential, the
 existence of equilibria and log-linear learning's pull toward the optimum all survive. What can
 break is diminishing returns, and with it every bound built on it.
 
@@ -51,15 +50,13 @@ itself. Together, R2 pins A, A pins R1, and R1's range to B pays off. Each robot
 target, C or D, so both on their light targets is an equilibrium, and lighter light targets make
 it as bad as you like.
 
-This is a coordination failure: leaving costs each robot its whole light target, so the
-shallowness of \cref{prop:shallow} is gone. Robots leaving one at a time could wait
-billions of rounds. Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
+Leaving costs each robot its whole light target, so robots leaving one at a time could wait billions
+of rounds. Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
 levels off at $1{,}760$ rounds (\cref{fig:pose}(c)).
 % Q: test_leaving_the_hare_takes_both_robots_at_once
 
 On random scenes the effect is mild. With three robots and three targets, every robot ranging its
 first-epoch target from a position uncertain by $0.25$ to $4\,$m, and a second epoch played from
 the same positions (\cref{fig:pose}(b)), diminishing returns fail in $45$ to $62\%$ of scenes. Yet the worst equilibrium gets $99.4\%$ of the optimum on average and
-never less than $81\%$. Uncertain positions weaken
-every range (\cref{lem:one-range}), and weak ranges barely overlap.
+never less than $81\%$: uncertain positions weaken every range, and weak ranges barely overlap.
 % Script: experiments/f11_pose.py

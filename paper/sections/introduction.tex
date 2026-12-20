@@ -25,11 +25,12 @@ localize targets with range sensors, and work out what they say. Here is what we
     (\cref{lem:pair}). How much views can overlap sets a number $c$, the curvature, and every
     equilibrium gets at least $1/(1+c)$ of the best improvement (\cref{thm:curvature}). Some
     scenes hit this bound exactly (\cref{thm:tight}), but tilting a view by a few degrees
-    removes their bad equilibria, and random scenes do far better (\cref{sec:numerics}).
+    removes their bad equilibria (\cref{sec:numerics}).
   \item \emph{A wrong picture of the teammates is where the loss is.} Robots that know only how
     many share their target, and take them for copies of themselves, can get badly stuck
     (\cref{prop:blocking}). Random mistakes do little harm;
-    systematic ones do (\cref{prop:beliefs,sec:numerics}). Sharing costs equally repairs most of
+    systematic ones do (\cref{prop:beliefs,sec:numerics}), most of all when views keep
+    overlapping. Sharing costs equally repairs most of
     the damage with the same count (\cref{sec:design,sec:layouts}).
   \item \emph{Good plans are easy to find.} Taking turns at best replies is enough when robots can
     price every target. When they see only their own cost, a simple learning rule gets there in a

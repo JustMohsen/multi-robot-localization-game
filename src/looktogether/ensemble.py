@@ -11,7 +11,7 @@ from looktogether.design import CountRule, enumerate_count_rule
 from looktogether.equilibria import enumerate_game
 from looktogether.feedback import Feedback, aligned_curvature, aligned_gain
 from looktogether.objective import curvature
-from looktogether.scene import RangeSensor, SensingGame, random_scene
+from looktogether.scene import RangeSensor, Scene, SensingGame, random_scene
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -22,6 +22,30 @@ SHAPES: tuple[tuple[int, int], ...] = tuple((n, m) for n in range(2, 7) for m in
 """(N, M) pairs in the ensemble: up to six robots and three targets, at most 729 assignments."""
 
 
+def sample_scenes(
+    rng: np.random.Generator,
+    per_shape: int,
+    shapes: Sequence[tuple[int, int]] = SHAPES,
+    sigma_range: tuple[float, float] = (0.05, 2.0),
+    noise_spread: float = 2.0,
+) -> list[Scene]:
+    """Random geometric scenes, `per_shape` for each (N, M).
+
+    Each scene draws its sensor noise at 10 m log-uniformly from `sigma_range` metres, so the
+    signal-to-noise ratio, and with it the curvature, spans several orders of magnitude. Robots
+    then differ by up to a factor `noise_spread` in noise, and by their positions.
+    """
+    scenes = []
+    lo, hi = np.log(sigma_range[0]), np.log(sigma_range[1])
+    for n_robots, n_targets in shapes:
+        for _ in range(per_shape):
+            sensor = RangeSensor(sigma_ref=float(np.exp(rng.uniform(lo, hi))), range_ref=10.0)
+            scenes.append(
+                random_scene(rng, n_robots, n_targets, sensor=sensor, noise_spread=noise_spread)
+            )
+    return scenes
+
+
 def sample_games(
     rng: np.random.Generator,
     per_shape: int,
@@ -29,20 +53,9 @@ def sample_games(
     sigma_range: tuple[float, float] = (0.05, 2.0),
     noise_spread: float = 2.0,
 ) -> list[SensingGame]:
-    """Random geometric scenes, `per_shape` for each (N, M).
-
-    Each scene draws its sensor noise at 10 m log-uniformly from `sigma_range` metres, so the
-    signal-to-noise ratio, and with it the curvature, spans several orders of magnitude. Robots
-    then differ by up to a factor `noise_spread` in noise, and by their positions.
-    """
-    games = []
-    lo, hi = np.log(sigma_range[0]), np.log(sigma_range[1])
-    for n_robots, n_targets in shapes:
-        for _ in range(per_shape):
-            sensor = RangeSensor(sigma_ref=float(np.exp(rng.uniform(lo, hi))), range_ref=10.0)
-            scene = random_scene(rng, n_robots, n_targets, sensor=sensor, noise_spread=noise_spread)
-            games.append(scene.game())
-    return games
+    """The games of `sample_scenes`."""
+    scenes = sample_scenes(rng, per_shape, shapes, sigma_range, noise_spread)
+    return [scene.game() for scene in scenes]
 
 
 def summarize(games: Sequence[SensingGame]) -> dict[str, FloatArray]:
@@ -92,9 +105,14 @@ ENSEMBLE_PER_SHAPE = 1000
 """The ensemble behind F3 and F6: 1000 scenes for each of the ten (N, M) shapes."""
 
 
-def default_games() -> list[SensingGame]:
+def default_scenes() -> list[Scene]:
     """The paper's random scenes, redrawn from their fixed seed."""
-    return sample_games(np.random.default_rng(ENSEMBLE_SEED), ENSEMBLE_PER_SHAPE)
+    return sample_scenes(np.random.default_rng(ENSEMBLE_SEED), ENSEMBLE_PER_SHAPE)
+
+
+def default_games() -> list[SensingGame]:
+    """The games of `default_scenes`."""
+    return [scene.game() for scene in default_scenes()]
 
 
 def default_ensemble() -> dict[str, FloatArray]:

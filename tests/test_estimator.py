@@ -83,6 +83,19 @@ def test_curvature_loss_predicts_the_monte_carlo(ratio: float) -> None:
     )
 
 
+def test_curvature_loss_holds_for_an_elliptical_prior() -> None:
+    """Only the spread across the view bends the range."""
+    along, across, distance = 0.4, 0.8, 10.0
+    c = monte_carlo(
+        (0.0, 0.0),
+        np.diag([along**2, across**2]),
+        _one_range(9.0, along, distance),
+        100000,
+        np.random.default_rng(8),
+    )
+    assert c.loss == pytest.approx(float(curvature_loss(9.0, along, distance, across)), rel=0.2)
+
+
 def test_large_priors_make_the_estimator_overconfident() -> None:
     c = monte_carlo(
         (0.0, 0.0), np.eye(2) * 1.0, _one_range(100.0, 1.0), 20000, np.random.default_rng(3)
@@ -142,6 +155,18 @@ def test_tracking_the_patrol_realizes_the_prediction(
     ratio = tracking.team(tracking.realized)[1:] / tracking.team(tracking.midpoint)[1:]
     assert np.all(np.abs(ratio - 1) < 0.03)
     assert np.all(np.abs(tracking.nees[1:] - 2) < 0.2)
+
+
+def test_raw_realized_gain_is_zero_before_any_range() -> None:
+    """Before the first range the errors are the prior's, whatever its size and shape."""
+    patrol = herding_patrol()
+    cov = ((0.25, 0.05), (0.05, 0.16))
+    small = patrol.model_copy(
+        update={"targets": tuple(t.model_copy(update={"prior_cov": cov}) for t in patrol.targets)}
+    )
+    run = run_patrol(small, epoch_optimum, 1, np.random.default_rng(0))
+    tracking = track(small, run, 4000, np.random.default_rng(7))
+    assert np.allclose(tracking.raw_realized[0], 0.0, atol=0.1)
 
 
 def test_the_estimator_in_the_loop_starts_where_the_plan_does(
