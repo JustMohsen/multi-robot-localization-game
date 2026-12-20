@@ -63,11 +63,12 @@ def feedback_belief(game: SensingGame, feedback: Feedback) -> FloatArray:
     own = np.broadcast_to(game.information[:, None], true_belief(game).shape)
     match feedback:
         case Feedback.COUNT_ONLY:
-            return own.copy()
+            return np.asarray(own * game.sees[None, :, :, None, None])
         case Feedback.OWN_ONLY:
             return np.zeros_like(own)
         case Feedback.STRENGTH_SUM:
-            scale = game.alpha[None] / game.alpha[:, None]
+            mine = np.where(game.sees, game.alpha, 1.0)[:, None]
+            scale = game.alpha[None] / mine
             return np.asarray(own * scale[..., None, None])
 
 
@@ -90,6 +91,12 @@ def believed_rewards(
 
 
 def distortion(believed: npt.ArrayLike, true: npt.ArrayLike) -> float:
-    """kappa from two (P, N) reward tables over every assignment."""
-    ratio = np.asarray(believed, dtype=float) / np.asarray(true, dtype=float)
-    return float((ratio.max(axis=0) / ratio.min(axis=0)).max())
+    """kappa from two (P, N) reward tables over every assignment. Rewards that are zero in truth,
+    from targets out of range, are zero under any belief and don't count."""
+    seen, real = np.asarray(believed, dtype=float), np.asarray(true, dtype=float)
+    useful = real > 0
+    ratio = np.divide(seen, real, out=np.ones_like(real), where=useful)
+    high = np.where(useful, ratio, -np.inf).max(axis=0)
+    low = np.where(useful, ratio, np.inf).min(axis=0)
+    some = useful.any(axis=0)
+    return float((high[some] / low[some]).max()) if some.any() else 1.0

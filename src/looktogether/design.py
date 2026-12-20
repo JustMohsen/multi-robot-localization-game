@@ -35,7 +35,8 @@ import numpy.typing as npt
 from scipy.optimize import linprog
 
 from looktogether.equilibria import DEFAULT_TOL, Enumeration, all_profiles, nash_mask
-from looktogether.objective import one_hot, team_gain
+from looktogether.feedback import watchers
+from looktogether.objective import team_gain
 from looktogether.scene import SensingGame
 
 FloatArray = npt.NDArray[np.float64]
@@ -223,7 +224,7 @@ def count_rule_rewards(game: SensingGame, profiles: npt.ArrayLike, rule: CountRu
     """
     a = np.asarray(profiles, dtype=np.int64)
     n_robots = game.n_robots
-    counts = np.take_along_axis(one_hot(a, game.n_targets).sum(axis=-2), a, axis=-1)
+    counts = watchers(game, a)
     shares = count_rule_shares(game.alpha, n_robots, rule)  # (N, M, n)
     paid = shares[np.arange(n_robots), a, counts.astype(np.int64) - 1]
     return np.asarray(game.weight[a] * paid)

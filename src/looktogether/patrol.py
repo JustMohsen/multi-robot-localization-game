@@ -430,6 +430,32 @@ def epoch_optimum(
     return best[None], best
 
 
+def blind_robots_sit_out(decide: Decide) -> Decide:
+    """The same decision, made only by the robots that see some target. The others can't change
+    anything this epoch, so they keep their last target and their sensors stay on it."""
+
+    def wrapped(
+        game: SensingGame, previous: IntArray | None, rng: np.random.Generator
+    ) -> tuple[IntArray, IntArray]:
+        active = game.sees.any(axis=1)
+        if active.all():
+            return decide(game, previous, rng)
+        held = np.zeros(game.n_robots, dtype=np.int64) if previous is None else previous
+        if not active.any():
+            return held[None].copy(), held.copy()
+        part = SensingGame(
+            game.strength[active], game.direction[active], game.prior_info, game.weight
+        )
+        history, choice = decide(part, None if previous is None else previous[active], rng)
+        full = np.repeat(held[None], len(history), axis=0)
+        full[:, active] = history
+        assignment = held.copy()
+        assignment[active] = choice
+        return full, assignment
+
+    return wrapped
+
+
 def worst_equilibrium(
     game: SensingGame, previous: IntArray | None, rng: np.random.Generator
 ) -> tuple[IntArray, IntArray]:

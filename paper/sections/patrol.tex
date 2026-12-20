@@ -51,8 +51,7 @@ Priors are $1\,$m, range noise is $0.3\,$m at $10\,$m, $T=6\,$s, and sensors tur
 % Q: test_sweeper_view_turns_across_the_herd, test_herding_patrol_starts_herded
 
 In the first epoch the team gets $94\%$ of the epoch's optimum under exact
-feedback, $84\%$ under count-only and $78\%$ under own-only; over all $25$ epochs, $98.5\%$,
-$96.0\%$ and $96.4\%$ (\cref{fig:patrol}).
+feedback, $84\%$ under count-only and $78\%$ under own-only (\cref{fig:patrol}).
 
 The sweeper shows a target becoming worth watching. At first its view of the heavy target lines
 up with the herd's, so it watches a light target. By the fourth epoch its view has turned, and the
@@ -97,6 +96,15 @@ quarters of the gap to exact feedback, more than the other cheap options. Robots
 that know directions but misjudge strengths by up to $10$ times, even from one miscalibrated sensor
 each, still get $99\%$ by taking turns.
 % Script: experiments/t3_layouts.py
+
+Real sensors only reach so far. A target out of range is just a view worth nothing, so the bounds of
+\cref{sec:analysis} still hold. We replayed the wandering layouts, on their $50\,$m square, with
+every sensor cut off at a fixed range and the teams taking turns. The shorter the range, the less
+views overlap and the less feedback matters: count-only falls $13\%$ short of the reference with no
+limit, $8\%$ at $35\,$m, $3\%$ at $25\,$m and $1\%$ at $18\,$m. Equal shares do best of the cheap
+options throughout.
+% Script: experiments/t4_range.py
+% Q (max range): test_the_bounds_survive_a_limited_range, test_robots_out_of_range_are_not_counted
 
 \begin{table}[t]
 \centering

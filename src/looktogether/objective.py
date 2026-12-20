@@ -70,12 +70,15 @@ def curvature(game: SensingGame) -> float:
     """Total curvature c = 1 - min_e G(e | V minus e) / G({e}) over all N*M observations.
 
     G is separable across targets, so the last-added marginal of (i, j) only involves the other
-    robots' observations of target j, and the weights cancel.
+    robots' observations of target j, and the weights cancel. Views out of range are worth zero
+    either way and don't count; with no view at all c = 0.
     """
+    if not game.sees.any():
+        return 0.0
     full = target_information(game, np.ones((game.n_robots, game.n_targets)))
     last = logdet2(full) - logdet2(full - game.information)
     alone = np.log1p(game.alpha)
-    return float(1.0 - np.min(last / alone))
+    return float(1.0 - np.min(last[game.sees] / alone[game.sees]))
 
 
 def pair_curvature(game: SensingGame) -> float:
@@ -89,6 +92,9 @@ def pair_curvature(game: SensingGame) -> float:
     info = game.information
     base = game.prior_info[None] + info
     gain = logdet2(base[:, None] + info[None]) - logdet2(base)[:, None]
-    ratio = gain / np.log1p(game.alpha)[None]
+    if not game.sees.any():
+        return 0.0
+    alone = np.where(game.sees, np.log1p(game.alpha), 1.0)
+    ratio = np.where(game.sees, gain / alone, 1.0)
     others = ~np.eye(game.n_robots, dtype=bool)
     return float(1.0 - ratio[others].min())

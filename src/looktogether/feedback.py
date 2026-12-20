@@ -46,11 +46,19 @@ def rewards(game: SensingGame, profiles: npt.ArrayLike, feedback: Feedback) -> F
             return strength_sum_rewards(game, a)
 
 
-def count_only_rewards(game: SensingGame, profiles: npt.ArrayLike) -> FloatArray:
-    """Each robot assumes its co-observers duplicate its own measurement."""
+def watchers(game: SensingGame, profiles: npt.ArrayLike) -> FloatArray:
+    """(..., N) assignments -> (..., N) how many robots at each robot's target can see it, at
+    least 1 so that a robot out of range still has a valid count."""
     a = np.asarray(profiles, dtype=np.int64)
-    counts = one_hot(a, game.n_targets).sum(axis=-2)
-    n = np.take_along_axis(counts, a, axis=-1)
+    counts = (one_hot(a, game.n_targets) * game.sees).sum(axis=-2)
+    return np.asarray(np.maximum(np.take_along_axis(counts, a, axis=-1), 1.0))
+
+
+def count_only_rewards(game: SensingGame, profiles: npt.ArrayLike) -> FloatArray:
+    """Each robot assumes its co-observers duplicate its own measurement. Only robots that can
+    see the target are counted."""
+    a = np.asarray(profiles, dtype=np.int64)
+    n = watchers(game, a)
     alpha = game.alpha[np.arange(game.n_robots), a]
     return np.asarray(game.weight[a] * (np.log1p(n * alpha) - np.log1p((n - 1) * alpha)))
 
@@ -98,4 +106,6 @@ def aligned_curvature(game: SensingGame) -> float:
     """
     full = game.alpha.sum(axis=0)
     last = np.log1p(game.alpha / (1.0 + full - game.alpha))
-    return float(1.0 - np.min(last / np.log1p(game.alpha)))
+    if not game.sees.any():
+        return 0.0
+    return float(1.0 - np.min(last[game.sees] / np.log1p(game.alpha[game.sees])))

@@ -4,7 +4,7 @@
     uv run python experiments/run_all.py --figures-only   # skip the videos
     uv run python experiments/run_all.py --gif --paper    # also docs/v1_patrol.gif and the PDF
 
-Figures go to paper/figures, videos to runs/videos; t1 to t3 print numbers for the text. Every script seeds its own generators, so a
+Figures go to paper/figures, videos to runs/videos; t1 to t4 print numbers for the text. Every script seeds its own generators, so a
 rerun reproduces the committed figures.
 """
 
@@ -30,7 +30,7 @@ FIGURES = (
     "f10_moving",
     "f11_pose",
 )
-NUMBERS = ("t1_baselines", "t2_beliefs", "t3_layouts")
+NUMBERS = ("t1_baselines", "t2_beliefs", "t3_layouts", "t4_range")
 
 VIDEOS = ("v1_patrol_video", "v2_swap_clip", "v3_moving_video", "v4_large_patrol")
 VIDEO = ROOT / "runs" / "videos" / "v1_patrol.mp4"

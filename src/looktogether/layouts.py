@@ -76,14 +76,15 @@ def random_patrol(
     arena: float = 50.0,
     clearance: float = 5.0,
     diffusion: float = 0.0,
+    max_range: float | None = None,
 ) -> Patrol:
     """A random patrol on an `arena` m square, with the epoch and slew rate of the showcase.
 
     Targets are uniform, with weights in [0.5, 2] and elliptical priors of 0.3 to 1 m as in
     `scene.random_scene`. Each robot gets its own noise, 0.15 to 0.6 m at 10 m, and a random
     path, redrawn until it stays `clearance` m from every target. Nothing else is filtered.
-    `diffusion` changes only the targets' motion, so the same generator state gives the same
-    layout with still and with wandering targets.
+    `diffusion` and `max_range` draw nothing, so the same generator state gives the same layout
+    with still or wandering targets and any sensing range.
     """
     xy = rng.uniform(0.0, arena, size=(n_targets, 2))
     targets = []
@@ -105,7 +106,7 @@ def random_patrol(
         gap = np.linalg.norm(np.asarray(path.waypoints)[:, None] - xy, axis=-1).min()
         if gap >= clearance:
             sigma = float(np.exp(rng.uniform(np.log(0.15), np.log(0.6))))
-            sensor = RangeSensor(sigma_ref=sigma, range_ref=10.0)
+            sensor = RangeSensor(sigma_ref=sigma, range_ref=10.0, max_range=max_range)
             robots.append(PatrolRobot(path=path, sensor=sensor, slew_rate=1.0))
     motion = (Motion(diffusion=diffusion),) * n_targets if diffusion > 0 else None
     return Patrol(robots=tuple(robots), targets=tuple(targets), epoch=6.0, motion=motion)

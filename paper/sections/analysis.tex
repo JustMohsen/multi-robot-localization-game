@@ -122,7 +122,7 @@ $\E G(a)\ge-\sum_i\E J_i(a)\ge-\sum_i\E J_i(\astar_i,a_{-i})\ge G(\astar)-c\,\E 
 At $c=1$ this is Vetta's half, and at $c=0$ every equilibrium is optimal. Two aligned views of
 strength $9$ give $c\approx0.72$; perpendicular views give $c=0$. Weak sensors barely overlap, so
 $c\to0$, while crowding many robots onto a target pushes $c$ toward one, since a target in the
-plane has only two directions to resolve. The bound says most for small teams and weak sensors.
+plane has only two directions to resolve.
 % P: test_aligned_pair_curvature, test_perpendicular_pair_has_zero_curvature, test_weak_sensors_are_nearly_additive
 % Q: test_crowding_pushes_curvature_to_one
 
@@ -146,7 +146,7 @@ which for aligned views reads $S\le W^2+W$.
 \cref{lem:pair} the overlap there can eat the gain. At $S=19$, $W=4$ the swap gets $54\%$ of the
 optimum, just above the $53\%$ that the curvature $c\approx0.89$ guarantees. Geometry decides
 whether it survives: turning B's views by $6.6^\circ$ removes it. The worse the equilibrium, the
-narrower this window: $6.6^\circ$ at $54\%$, but $24^\circ$ at $63\%$ ($S=8$, $W=3$).
+narrower this window.
 % P: test_swapped_window, test_wider_window_for_a_milder_swap, test_swap_needs_strong_below_w_squared_plus_w
 
 \begin{theorem}[Tightness]\label{thm:tight}
@@ -161,9 +161,6 @@ $1/r$, so $c=r-1$, and the swap gets $1/r=1/(1+c)$. As $W$ runs from $0$ to $\in
 $(0,1)$.
 \end{proof}
 % Q: test_curvature_bound_is_tight_for_aligned_range_sensors, test_swap_curvature_closed_form
-
-So for range sensing, curvature alone sets the worst case. But those worst cases need exact
-alignment: tilt the views past a window that shrinks as the equilibrium worsens, and they're gone.
 
 \subsection{Cheaper feedback}\label{sec:feedback-analysis}
 

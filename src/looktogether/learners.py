@@ -101,6 +101,7 @@ class GameTable:
         profiles = all_profiles(n_robots, n_targets)
         gain = np.stack([team_gain(g, profiles) for g in games])
         optimum = gain.max(axis=1, keepdims=True)
+        optimum = np.where(optimum > 0, optimum, 1.0)  # a team that sees nothing gains nothing
         reward = np.stack([rewards(g, profiles, feedback) for g in games])
         return cls(reward / optimum[:, :, None], gain / optimum, n_targets)
 

@@ -182,3 +182,14 @@ Asked for after a review of the science and a search of the closest papers.
 3. **Likely why.** The loss from wrong robots falls from 15.7% to 4.2% of the epoch optimum, and from wrong head-counts from 3.3% to 1.9%. A count-only robot under marginal cost thinks a second view is worth at most ln 2 times the weight, however strong it is; an equal share keeps growing with its own strength, so strong robots still claim the targets they see well.
 4. **Recommendation:** with one number per target to send, send the count and share equally. It need not have a potential and only the 1/N guarantee, so this is an empirical case, not a worst-case one.
 5. **Cut to make room:** the arc patrol's line on wandering targets and the sweeper's percentages, R1's 56% under a 3 m prior, and the lowest $\gamma$ on random scenes.
+
+## Limited sensing range
+
+1. **A hard cutoff on the sensor** (`RangeSensor.max_range`), judged at the epoch midpoint like the rest of the geometry. An unseen target is a view of strength zero. The potential, the curvature bound and the wrong-beliefs bound all hold unchanged (tested); curvature is taken over views that exist.
+2. **Counts only include robots that can see the target.** Otherwise a robot that contributes nothing would still push others away.
+3. **Robots that see nothing sit the epoch out** and keep pointing where they were, in every team and in the reference. The first run let them take part, and it misled: the reference panned them to target 1, so teams beat it by up to 1% at 12 m, and idle learners wandered.
+4. **Result, taking turns on T3's wandering layouts.** Count only: 0.871 unlimited, 0.916 at 35 m, 0.969 at 25 m, 0.992 at 18 m, 0.999 at 12 m. Equal shares lead the cheap models at every range (0.964, 0.971, 0.987, 0.996, 1.000). Late curvature falls from 0.90 to 0.02, and robots with more than one target in sight from 100% to 1%.
+5. **Coverage becomes the bottleneck.** The reference itself keeps 96, 84, 63 and 32% of the unlimited information. Choosing well among visible targets can't fix that; moving could, and paths here are fixed.
+6. **Learning suffers at short range** (exact feedback 0.972 at 12 m, at worst 0.594, against 1.000 taking turns). Likely cause: a learner only finds a target that comes into view by trying it, at a rate of $\omega/M$ per round. Letting learners try only visible targets is the obvious fix, not done.
+7. **Not supported:** a limited range with uncertain robot positions (`pose.py`) is untested.
+8. **Cut to make room:** the arc patrol's averages over all 25 epochs, the second swap-window example, and a repeat of the alignment point after the tightness theorem, the $\omega^{-k}$ remark on larger traps, and the remark on re-planning.

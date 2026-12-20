@@ -275,13 +275,18 @@ def epoch_ranges(
     A robot observes for the last fraction `dwell` of the epoch, after panning. Its rate * T
     samples are spread evenly over that window, each carrying the dwell fraction of a full
     measurement's information, so their total is the game's pooled strength rate T f / sigma^2.
+    As in the game, a robot out of range at the epoch midpoint takes none.
     """
     a = np.asarray(assignment, dtype=np.int64)
     f = np.asarray(dwell, dtype=float)
     n = max(1, round(patrol.rate * patrol.epoch))
     per_sample = f * patrol.rate * patrol.epoch / n
     parts: list[list[Ranges]] = [[] for _ in range(patrol.n_targets)]
+    middle = patrol.state_time(k)
     for i, robot in enumerate(patrol.robots):
+        gap = patrol.nominal_positions(middle)[a[i]] - robot.path.position(middle)
+        if not robot.sensor.sees(float(np.linalg.norm(gap))):
+            continue
         start = (k + 1 - f[i]) * patrol.epoch
         times = start + (np.arange(n) + 0.5) * f[i] * patrol.epoch / n
         parts[a[i]].append(

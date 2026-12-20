@@ -30,9 +30,15 @@ class RangeSensor(BaseModel):
     sigma_ref: float = Field(gt=0, description="Noise standard deviation at range_ref, m.")
     range_ref: float = Field(default=1.0, gt=0, description="Reference range, m.")
     exponent: float = Field(default=1.0, ge=0, description="1 makes the variance grow as d^2.")
+    max_range: float | None = Field(default=None, gt=0, description="No view beyond it, m.")
+
+    def sees(self, distance: float) -> bool:
+        return self.max_range is None or distance <= self.max_range
 
     def strength(self, distance: float) -> float:
-        """Information strength 1 / sigma^2 at the given range, 1/m^2."""
+        """Information strength 1 / sigma^2 at the given range, 1/m^2; zero out of range."""
+        if not self.sees(distance):
+            return 0.0
         sigma = self.sigma_ref * (distance / self.range_ref) ** self.exponent
         return float(1.0 / sigma**2)
 
@@ -89,7 +95,8 @@ class SensingGame:
     """Array form of the sensing decision, with N robots and M targets.
 
     Attributes:
-        strength: (N, M) information strength s_ij = 1 / sigma_ij^2, 1/m^2.
+        strength: (N, M) information strength s_ij = 1 / sigma_ij^2, 1/m^2; zero for a target the
+            robot can't see, whose view is an observation worth nothing.
         direction: (N, M, 2) unit line of sight u_ij.
         prior_info: (M, 2, 2) prior information matrix Lambda_0j, 1/m^2.
         weight: (M,) target weights w_j.
@@ -106,8 +113,8 @@ class SensingGame:
             raise ValueError("direction must have shape (N, M, 2)")
         if self.prior_info.shape != (n_targets, 2, 2) or self.weight.shape != (n_targets,):
             raise ValueError("prior_info must be (M, 2, 2) and weight (M,)")
-        if np.any(self.strength <= 0) or np.any(self.weight <= 0):
-            raise ValueError("strengths and weights must be positive")
+        if np.any(self.strength < 0) or np.any(self.weight <= 0):
+            raise ValueError("strengths must be nonnegative and weights positive")
         if not np.allclose(np.linalg.norm(self.direction, axis=-1), 1.0):
             raise ValueError("directions must be unit vectors")
         if np.linalg.eigvalsh(self.prior_info).min() <= 0:
@@ -120,6 +127,11 @@ class SensingGame:
     @property
     def n_targets(self) -> int:
         return int(self.strength.shape[1])
+
+    @cached_property
+    def sees(self) -> npt.NDArray[np.bool_]:
+        """(N, M) whether robot i can see target j."""
+        return np.asarray(self.strength > 0)
 
     @cached_property
     def information(self) -> FloatArray:
