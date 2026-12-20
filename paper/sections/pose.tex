@@ -52,9 +52,8 @@ target, C or D, so both on their light targets is an equilibrium, and lighter li
 it as bad as you like.
 
 This is a coordination failure: leaving costs each robot its whole light target, so the
-shallowness of \cref{prop:shallow} is gone. Robots leaving one at a time would wait about
-$1.3\times10^4$ rounds when the bad equilibrium gets $13\%$, and $5\times10^9$ at $39\%$.
-Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
+shallowness of \cref{prop:shallow} is gone. Robots leaving one at a time could wait
+billions of rounds. Log-linear robots sometimes experiment together, with probability $(\omega/2)^2$, so escape
 levels off at $1{,}760$ rounds (\cref{fig:pose}(c)), over ten times the swap. A trap
 that $k$ robots must leave together takes on the order of $\omega^{-k}$ rounds.
 % Q: test_leaving_the_hare_takes_both_robots_at_once
@@ -63,6 +62,6 @@ On random scenes the effect is mild. With three robots and three targets, every 
 first-epoch target from a position uncertain by $0.25$ to $4\,$m, and a second epoch played from
 the same positions (\cref{fig:pose}(b)), diminishing returns fail in $45$ to $62\%$ of scenes, with
 $\gamma$ as low as $0.51$. Yet the worst equilibrium gets $99.4\%$ of the optimum on average and
-never less than $81\%$, against $98.8\%$ and $82\%$ with known positions. Uncertain positions weaken
+never less than $81\%$. Uncertain positions weaken
 every range (\cref{lem:one-range}), and weak ranges barely overlap.
 % Script: experiments/f11_pose.py

@@ -47,24 +47,18 @@ distance to it never changes but their view of it can turn. Three of them, the h
 arcs $16$ to $18\,$m west of it, and a fourth patrols $22\,$m east, which counts as the same
 direction. The fifth, the sweeper, sweeps $95^\circ$ from among the herd to due north and back, so
 its view turns from along the herd's line to across it. Two light targets sit $35\,$m away.
-Priors are $1\,$m, range noise is $0.3\,$m at $10\,$m, $T=6\,$s, and sensors turn at $1\,$rad/s, so
-a half-turn costs half an epoch.
+Priors are $1\,$m, range noise is $0.3\,$m at $10\,$m, $T=6\,$s, and sensors turn at $1\,$rad/s.
 % Q: test_sweeper_view_turns_across_the_herd, test_herding_patrol_starts_herded
 
-How much views overlap changes as the robots move: the curvature is $0.94$ in the first epoch,
-$0.42$ once the sweeper has swung north, and $0.08$ at the end, when new views add little to what
-the team knows. In the first epoch the team gets $94\%$ of the epoch's optimum under exact
+In the first epoch the team gets $94\%$ of the epoch's optimum under exact
 feedback, $84\%$ under count-only and $78\%$ under own-only; over all $25$ epochs, $98.5\%$,
 $96.0\%$ and $96.4\%$ (\cref{fig:patrol}).
 
 The sweeper shows a target becoming worth watching. At first its view of the heavy target lines
-up with the herd's, and it would add only $0.85\,$nats there, so it watches a light target. By the
-fourth epoch its view has turned to $26^\circ$ from the direction the herd can't see, and the same
-target is worth $1.33\,$nats to it, at the same distance. Exact feedback follows this, sending the
-sweeper to the heavy target in $80$ to $100\%$ of runs in epochs four to seven, and in at most
-$15\%$ before. Own-only feedback piles up instead (\cref{fig:patrol}(c)): all five robots stay on
-the heavy target in the first epoch, which flattens its uncertainty along the herd's line, so in
-the second epoch the herd abandons it.
+up with the herd's, so it watches a light target. By the fourth epoch its view has turned, and the
+same target at the same distance is worth half as much again. Exact feedback follows this, sending
+the sweeper there in $80$ to $100\%$ of runs in epochs four to seven, and in at most $15\%$ before.
+Own-only feedback piles up instead (\cref{fig:patrol}(c)).
 % Script: experiments/f7_patrol.py
 
 \subsection{Moving targets}\label{sec:moving}
@@ -72,9 +66,7 @@ the second epoch the herd abandons it.
 Now let each target follow a known path plus a random walk, so its uncertainty grows every epoch,
 and carry the team's belief forward. Each epoch's game keeps its bounds, but scoring the whole run
 needs care. What the team knows at the end about where the targets are now loses diminishing
-returns~\cite{jawaid2015}. For a target known to $0.5\,$m one way and $5\,$m the other, two views
-with $0.2\,$m noise, $5^\circ$ either side of the well-known axis, tell the team $0.67\,$nats each
-about its position after a random-walk step of $1\,\mathrm{m}^2$, but $2.24$ together. The fair
+returns~\cite{jawaid2015}: two views can tell it more together than apart. The fair
 score is what the team knows about each target's whole trajectory: each epoch's gain in it is
 exactly what that epoch's game sees, the Kalman filter's prior playing the epoch's prior.
 % Q: test_still_targets_reproduce_the_static_patrol,
@@ -87,10 +79,40 @@ With trajectory information as the team's score, \cref{prop:composition} holds f
 % Q: test_epoch_gains_are_trajectory_information_increments,
 %    test_per_epoch_play_composes_over_the_run
 
-With targets wandering $0.5\,$m per epoch, the gap between feedback models stays open: after $25$
-epochs exact feedback holds $97.7\%$ of the reference's trajectory information, strength sums
-$94.8\%$, count-only $90.2\%$ and own-only $90.6\%$. The random walk keeps views overlapping, with
-curvature $0.92$ late in the run against $0.19$ for still targets, and it erases what own-only
-robots learned about overlap, so late in the run all five sit on the heavy target $72\%$ of the
-time.
+With targets wandering $0.5\,$m per epoch, the gap between feedback models stays open: the random
+walk keeps views overlapping, with curvature $0.92$ late in the run against $0.19$ for still targets.
 % Script: experiments/f10_moving.py
+
+\subsection{Random layouts}\label{sec:layouts}
+
+The arc patrol is one scene, built by hand. So we also drew $200$ patrols at random: three to five
+robots on random loops, figure-eights and back-and-forth paths, with three or four targets
+(\cref{tab:layouts}). With still targets everyone ends within $1\%$ of the reference. With wandering targets, exact feedback stays near the
+reference, and count-only falls $13$ points behind it, worse than own-only on $95\%$ of layouts.
+Here the count, read as copies of oneself, really is worse than nothing. The two fail in opposite ways.
+For count-only, $83\%$ of the loss is the wrong robots on the targets, with the right number on each:
+that's blocking (\cref{prop:blocking}). For own-only, $85\%$ is the wrong number, robots piling up while a
+target goes unwatched. Robots
+that know directions but misjudge strengths by up to $10$ times, even from one miscalibrated sensor
+each, still get $99\%$ by taking turns.
+% Script: experiments/t3_layouts.py
+
+\begin{table}[t]
+\centering
+\caption{Trajectory information after $25$ epochs as a share of the myopic reference's: mean (5th
+percentile) over $200$ random layouts.}\label{tab:layouts}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+  \toprule
+  & Still & \multicolumn{2}{c}{Wandering} \\
+  \cmidrule(l){3-4}
+  Feedback & Learning & Learning & Taking turns \\
+  \midrule
+  Exact & 0.995 & 0.980 (0.954) & 0.992 (0.974) \\
+  Strength sum & 0.994 & 0.935 (0.892) & 0.945 (0.895) \\
+  Count only & 0.991 & 0.850 (0.769) & 0.871 (0.718) \\
+  Own only & 0.993 & 0.941 (0.891) & 0.942 (0.879) \\
+  \bottomrule
+\end{tabular}
+\end{table}

@@ -35,6 +35,7 @@ from matplotlib.lines import Line2D
 from looktogether import render, style
 from looktogether.estimator import Tracking, track
 from looktogether.feedback import Feedback
+from looktogether.layouts import figure_eight, serpentine, wobbly_loop
 from looktogether.patrol import (
     Motion,
     Negotiation,
@@ -70,44 +71,6 @@ FloatArray = npt.NDArray[np.float64]
 # The scene. The draws below run in a fixed order, so LAYOUT always gives the same map.
 
 
-def _rotate(points: FloatArray, angle: float) -> FloatArray:
-    c, s = np.cos(angle), np.sin(angle)
-    return np.asarray(points @ np.array([[c, s], [-s, c]]))
-
-
-def _blob(rng: np.random.Generator, center: FloatArray, radius: float) -> FloatArray:
-    """Control points of a wobbly loop: 5-8 points at jittered angles and radii, squashed and
-    turned, in either direction."""
-    k = int(rng.integers(5, 9))
-    base = np.linspace(0, 2 * np.pi, k, endpoint=False)
-    angle = base + rng.uniform(-0.25, 0.25, k) * 2 * np.pi / k
-    r = radius * rng.uniform(0.6, 1.3, k)
-    points = np.stack([r * np.cos(angle), r * np.sin(angle)], axis=1)
-    points[:, 1] *= rng.uniform(0.55, 1.0)
-    points = _rotate(points, rng.uniform(0, np.pi))
-    if rng.random() < 0.5:
-        points = points[::-1]
-    return np.asarray(center + points)
-
-
-def _figure_eight(rng: np.random.Generator, center: FloatArray, radius: float) -> FloatArray:
-    t = np.linspace(0, 2 * np.pi, 8, endpoint=False)
-    points = np.stack([radius * np.sin(t), 0.55 * radius * np.sin(2 * t)], axis=1)
-    points += rng.uniform(-0.12, 0.12, points.shape) * radius
-    return np.asarray(center + _rotate(points, rng.uniform(0, np.pi)))
-
-
-def _serpentine(
-    rng: np.random.Generator, start: FloatArray, end: FloatArray, wiggle: float, k: int = 6
-) -> FloatArray:
-    s = np.linspace(0, 1, k)
-    line = start + s[:, None] * (end - start)
-    normal = np.array([-(end - start)[1], (end - start)[0]]) / np.linalg.norm(end - start)
-    amplitude = wiggle * np.sin(np.pi * s * rng.uniform(1.5, 3.0) + rng.uniform(0, np.pi))
-    amplitude[0] = amplitude[-1] = 0.0
-    return np.asarray(line + amplitude[:, None] * normal)
-
-
 def _inside(points: FloatArray, margin: float) -> bool:
     return bool(
         points.min() >= margin
@@ -128,13 +91,13 @@ def _robots(rng: np.random.Generator) -> list[PatrolRobot]:
             center = center + rng.uniform(-8, 8, 2)
             speed = float(rng.uniform(1.2, 2.0))
             if kind == "loop":
-                path = Path.spline(_blob(rng, center, rng.uniform(14, 22)), speed=speed)
+                path = Path.spline(wobbly_loop(rng, center, rng.uniform(14, 22)), speed=speed)
             elif kind == "eight":
-                path = Path.spline(_figure_eight(rng, center, rng.uniform(18, 24)), speed=speed)
+                path = Path.spline(figure_eight(rng, center, rng.uniform(18, 24)), speed=speed)
             else:
                 angle = rng.uniform(0, np.pi)
                 half = rng.uniform(28, 38) * np.array([np.cos(angle), np.sin(angle)])
-                points = _serpentine(rng, center - half, center + half, rng.uniform(6, 10))
+                points = serpentine(rng, center - half, center + half, rng.uniform(6, 10))
                 path = Path.spline(points, closed=False, speed=speed)
             if _inside(np.asarray(path.waypoints), 4.0):
                 break
@@ -177,11 +140,11 @@ def sprawl(layout: int = LAYOUT) -> Patrol:
             center = rng.uniform([35, 35], [WIDTH - 35, HEIGHT - 35])
             speed = float(rng.uniform(0.5, 0.9))
             if rng.random() < 0.6:
-                route = Path.spline(_blob(rng, center, rng.uniform(20, 30)), speed=speed)
+                route = Path.spline(wobbly_loop(rng, center, rng.uniform(20, 30)), speed=speed)
             else:
                 angle = rng.uniform(0, np.pi)
                 half = rng.uniform(35, 50) * np.array([np.cos(angle), np.sin(angle)])
-                points = _serpentine(rng, center - half, center + half, rng.uniform(8, 14))
+                points = serpentine(rng, center - half, center + half, rng.uniform(8, 14))
                 route = Path.spline(points, closed=False, speed=speed)
             route = route.model_copy(update={"offset": float(rng.uniform(0, route.length))})
             xy = route.position(times)
