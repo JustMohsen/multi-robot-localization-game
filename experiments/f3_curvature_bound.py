@@ -76,7 +76,7 @@ def main() -> None:
     ax.set_xlim(0, 1)
     ax.set_ylim(0.44, 1.06)
     ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
-    ax.set_xlabel("total curvature $c$")
+    ax.set_xlabel("curvature $c$")
     ax.set_ylabel("worst equilibrium / optimum")
     style.save(fig, ROOT, "f3_curvature_bound")
 

@@ -36,8 +36,9 @@ $HP_0H^\T=\left[\begin{smallmatrix}\alpha_a&\eta\\ \eta&\alpha_b\end{smallmatrix
 \end{proof}
 % Q (sensing): test_pair_gain_matches_log_det, test_views_add_exactly_iff_orthogonal_in_prior_metric
 
-In words: two views of a target are never worth more than the sum of what each is worth alone.
-There is no synergy to find, only overlap to avoid. With a round prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$
+In words, two views of a target are never worth more together than the sum of what each is worth
+alone. So here robots get no synergy from sharing a target, and the best they can do is avoid
+overlap. With a round prior, $\eta^2\propto\cos^2\theta$ for the angle $\theta$
 between the views, so angles count modulo $\pi$: two robots on opposite sides of a target see
 the same direction. And three views in the plane always overlap somewhere.
 % Q (sensing): test_angles_count_modulo_pi
@@ -55,11 +56,11 @@ robots split. With perpendicular views it adds $4.61$, and both watch target~1.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f1_scene_maps.pdf}
-\caption{The two-robot example at its optimum. Priors are $1$\,m and range noise is $1/3$\,m at
+\caption{The two-robot example at its optimum, with its cost reduction $G$. Priors are $1$\,m and range noise is $1/3$\,m at
 $10$\,m, so each $10$\,m view adds $s=9$. Dashed: prior $95\%$ ellipses; filled: after
 measuring. (a)~R2 sees target~1 from the far side, which counts as aligned, so the robots split.
 (b)~R2 sees it at a right angle, and both watch it. R1 is $22$\,m from target~2, so sending it
-there scores differently from \cref{tab:two-robot}.}
+there gives a different reduction from \cref{tab:two-robot}.}
 \label{fig:scene}
 \end{figure}
 
@@ -79,8 +80,9 @@ there scores differently from \cref{tab:two-robot}.}
 \end{table}
 
 In between, the switch from splitting to doubling up comes at $23.25^\circ$. Each robot's best
-reply makes the same comparison as the team, so every equilibrium here is optimal. Bad equilibria
-need robots that differ.
+reply makes the same comparison as the team. With two equally strong robots and two targets, as
+here, every equilibrium is optimal. Bad equilibria need more robots, or robots of different
+strength.
 % P: test_crossover_angle, test_identical_robots_have_only_optimal_equilibria
 
 \subsection{How good are equilibria?}
@@ -172,7 +174,7 @@ best replies reaches it from anywhere.
 % Q: test_count_only_always_has_an_equilibrium, test_count_only_rewards_fall_with_crowding
 
 Unlike standard congestion games, these needn't have a potential, and their equilibria have no efficiency guarantee at all.
-This happens when robots differ.
+This happens when robots differ in strength.
 
 \begin{proposition}[Blocking]\label{prop:blocking}
 Two equal targets have identity priors. Robot S adds $A\ge1$ at target~1 and $1$ at target~2;
@@ -260,6 +262,5 @@ them.
 
 \noindent\emph{Why:} what looks best under such a belief is within a factor $\kappa$ of best in
 truth, and bounds like \cref{thm:curvature} carry over to approximate
-equilibria~\cite{roughgarden2009}. No constant survives large errors: robots that overrate each other
-$k$ times can stay in swaps whose share shrinks like $1/\sqrt k$.
+equilibria~\cite{roughgarden2009}. So the guarantee fades gradually as beliefs get worse.
 % Q (beliefs): test_overestimated_teammates_keep_ever_worse_swaps

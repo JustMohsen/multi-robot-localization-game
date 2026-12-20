@@ -1,47 +1,24 @@
 \section{Do the predictions hold up?}\label{sec:estimation}
 
-Every gain so far is a prediction, made by linearizing each range at the current guess. To check
-it, we draw true targets from their priors, simulate noisy ranges, estimate each target with an
-iterated extended Kalman filter, and measure the realized gain from the estimates' actual errors
-over many trials.
+Every gain so far is a prediction, made by treating each range as a straight-line measurement near
+the current guess. To check it, I drew true targets from their priors, simulated noisy ranges,
+estimated each target with an iterated extended Kalman filter, and measured the gain from the
+estimates' actual errors.
 
-
-% Defined here so it floats to the page where the pose section starts.
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/f11_pose.pdf}
-\caption{Robots unsure of where they are. (a)~The stag hunt of \cref{prop:stag}, not to scale:
-solid, the optimum; dashed, the bad equilibrium; dotted, R1's range to A in the previous epoch.
-(b)~$200$ random scenes per point, in a second epoch after every robot ranged its first-epoch
-target from a position this uncertain. (c)~Rounds for log-linear learning to leave the bad
-equilibrium, against robots that leave one at a time.}
-\label{fig:pose}
-\end{figure*}
-
-The catch is that a range bends across a wide prior. A target offset by $t$ sideways is
-$t^2/(2d)$ farther away than the straight-line model says, and a single range can't tell, so the
-offset leaks into the estimate. For a round prior of size $\sigma_0$ and range noise $\sigma$, the
-realized gain falls short of the prediction by about
-\begin{equation}\label{eq:sag}
-  \ln\!\Big(1+\frac{3\alpha^2}{4(1+\alpha)}\frac{\sigma_0^2}{d^2}\Big)\approx
-  \ln\!\big(1+\tfrac34\beta^2\big),\qquad\beta=\frac{\sigma_0^2}{d\,\sigma},
-\end{equation}
-the latter for strong ranges. What matters is how far the prior bends across the range,
-$\sigma_0^2/d$, compared with the noise. In simulation the prediction stays within $5\%$ while
-$\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9$ and $100$.
-With wider priors the filter also grows overconfident.
-\Cref{eq:sag} agrees for the two stronger ranges but is too generous at $\alpha=1$, where it says
-$0.3$.
+The catch is that a range really follows a circle around the robot, not a straight line. If the
+prior is wide or the target is close, the circle bends noticeably across it, and a single range
+can't tell a sideways offset from a longer distance. The prediction is good, within about $5\%$, as
+long as that bend is small next to the range noise. With wider priors the real gain falls short, and
+the filter becomes overconfident.
 % Q: test_small_priors_match_the_prediction, test_curvature_loss_predicts_the_monte_carlo,
 %    test_large_priors_make_the_estimator_overconfident
 % Script: experiments/f9_estimator.py
 
-The example sits inside the safe range: R1 alone on T1 gets $97\%$ of its predicted gain, and robots
-on opposite sides of a target cancel the bending and get $99.8\%$. On the arc patrol the realized information
-stays within $2\%$ of the prediction and ends $0.5\%$ short, and the filter's stated uncertainty stays honest with moving targets too. On $100$ of the random wandering layouts, the estimator's actual errors rank the five
-feedback models of \cref{tab:layouts} in the predicted order. Four of them lose about what we
-predict. Strength sums lose more: $0.22$ nats of extra log-area over the reference, where we
-predicted $0.16$. We don't know why.
+The main scenes sit inside the safe range. In the two-robot example, R1 alone gets $97\%$ of its
+predicted gain, and on the arc patrol the team ends within $1\%$ of the prediction. On $100$ of the
+random patrols with wandering targets, the estimator's actual errors put the five feedback models in
+the predicted order. Four of them lose about what I predicted. Strength sums lose more, and I don't
+know why.
 % Script: experiments/t6_linearization.py
 % Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,
 %    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly,

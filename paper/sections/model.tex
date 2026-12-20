@@ -28,13 +28,13 @@ The team cost measures how uncertain the team still is,
   J(a)=\sum_{j=1}^M w_j\logdet\Lambda_j(a)^{-1},
 \end{equation}
 which, up to a constant, is twice the weighted log-area of the targets' uncertainty ellipses, a
-standard design criterion (D-optimality). Mostly we talk about how much an assignment improves on the starting cost $J_0$,
+standard design criterion (D-optimality). Mostly I talk about how much an assignment improves on the starting cost $J_0$,
 the \emph{reduction}
 \begin{equation}\label{eq:objective}
   G(a)=J_0-J(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big],
 \end{equation}
-which, with unit weights, is twice the information the ranges carry about the targets. A log-area has no
-natural zero, so we judge an assignment by the share of the best reduction it gets,
+measured in \emph{nats}, the unit of information when logarithms are natural. A log-area has no
+natural zero, so I judge an assignment by the share of the best reduction it gets,
 $G(a)/G(\astar)$ with $\astar$ minimizing $J$, and call that its share of the optimum.
 
 The robots are the players and the targets their actions. Robot $i$ is charged its
@@ -43,10 +43,11 @@ The robots are the players and the targets their actions. Robot $i$ is charged i
   J_i(a)=J(a)-J(a_{-i}),
 \end{equation}
 where $a_{-i}$ leaves robot $i$ out. It is never positive: $-J_i$ is the reduction robot $i$ adds. An assignment is a \emph{Nash equilibrium} if no robot can lower its own cost by switching
-target alone. We also use \emph{coarse correlated equilibria} (CCE), randomized outcomes in which
+target alone. I also use \emph{coarse correlated equilibria} (CCE), randomized outcomes in which
 no robot expects to do better by always playing one fixed target:
 $\E[J_i(a)]\le\E[J_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE include the Nash equilibria,
-and they are what no-regret learners settle into. For the analysis we also treat $G$ as a
+and they are what \emph{no-regret} learners settle into: robots that, looking back, do about as
+well as if they had played their best fixed target all along. For the analysis I also treat $G$ as a
 function of the set of robot--target observations in use, out of all of them,
 $V=[N]\times[M]$.
 
@@ -54,7 +55,7 @@ $V=[N]\times[M]$.
 
 To compute its exact cost, a robot needs to know how its view overlaps with those of the other
 robots on its target: three numbers per target, the summed information matrix, which a fusion
-node could send back. We also try three cheaper versions. Each pretends that all views of a
+node could send back. I also try three cheaper versions. Each pretends that all views of a
 target point the same way as the robot's own, so $n$ views of strengths
 $\alpha_1,\dots,\alpha_n$ are worth $w_j\ln(1+\sum_k\alpha_k)$ together, where
 $\alpha_{ij}=s_{ij}u_{ij}^\T P_{0,j}u_{ij}$ is a view's strength against the prior. They differ

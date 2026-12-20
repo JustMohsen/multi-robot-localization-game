@@ -1,18 +1,17 @@
 \section{Checking every equilibrium}\label{sec:numerics}
 
-On small scenes we can list every assignment, so we know the optimum and every Nash equilibrium
-exactly. We draw 10{,}000 random scenes: $2$ to $6$ robots and $2$ or $3$ targets, 1000 scenes
-per shape. Targets sit in a $30\,$m square with elliptical priors of $0.3$ to $1\,$m and weights
-between $0.5$ and $2$; robots stay at least $5\,$m from every target. Each scene draws its range
-noise between $0.05$ and $2\,$m at $10\,$m, and each robot scales it by up to a factor of two
-either way, so robots differ in quality as well as position.
+On small scenes I can list every assignment, so I know the optimum and every Nash equilibrium
+exactly. I drew 10{,}000 random scenes with $2$ to $6$ robots and $2$ or $3$ targets. Targets sit
+in a $30\,$m square, with elliptical priors of $0.3$ to $1\,$m and weights between $0.5$ and $2$,
+and robots stay at least $5\,$m from every target. Range noise varies from scene to scene, between
+$0.05$ and $2\,$m at $10\,$m, and by up to a factor of two either way from robot to robot. So
+robots differ in quality as well as position.
 % Script: experiments/f3_curvature_bound.py (ensemble seed in looktogether.ensemble)
 
-These scores are predicted gains, and sharp sensors with wide priors strain the prediction
-(\cref{sec:estimation}): in $38\%$ of scenes some view would, alone, lose over $5\%$ of its
-predicted gain. Leaving those scenes out raises every average in \cref{tab:feedback-ensemble} and
-keeps the story: exact feedback averages $0.987$ and count-only $0.892$, with a worst case of
-$36\%$ instead of $23\%$.
+The gains here are predicted ones, and sharp sensors with wide priors strain the prediction
+(\cref{sec:estimation}). That affects $38\%$ of the scenes, where some view would lose over $5\%$ of
+its predicted gain on its own. Leaving those scenes out raises every average in
+\cref{tab:feedback-ensemble}, but count-only feedback is still clearly the worst.
 % Script: experiments/t6_linearization.py
 % Q: test_curvature_loss_holds_for_an_elliptical_prior
 
@@ -28,9 +27,9 @@ which sit on the bound.}
 \subsection{Random scenes beat the bound}
 
 Every scene clears $1/(1+c)$ (\cref{fig:curvature}), and in $61\%$ of them every equilibrium is
-optimal. Bad equilibria get more common in bigger teams, from $13\%$ of
-two-robot scenes to $54\%$ of six-robot scenes, but they stay mild: the worst gets $66\%$. The worst cases need exact alignment and very unequal robots, and random
-placement rarely makes those.
+optimal. Bad equilibria get more common in bigger teams, but they stay mild: the worst one in all
+10{,}000 scenes still gets $66\%$ of the optimum. The worst cases need exact alignment and very
+unequal robots, and random placement rarely makes those.
 % Script: experiments/f3_curvature_bound.py, experiments/f2_crossover.py, experiments/f4_swap_window.py
 
 \begin{figure*}[t]
@@ -55,36 +54,33 @@ of \cref{sec:design}.}
 
 \subsection{What cheap feedback loses}
 
-Count-only feedback is the worst (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}): $74\%$ of scenes have a bad count-only equilibrium, $2\%$ fall
-below half, and the worst gets $23\%$. That's blocking, and random scenes are full of robots of
-unequal strength. Own-only feedback does better here, with a worst case of $49\%$, because with only two or three targets a pile-up leaves little unwatched. With as many targets as
-robots, it gets much worse (\cref{fig:feedback}(b)).
+Count-only feedback is the worst of the four (\cref{tab:feedback-ensemble},
+\cref{fig:feedback}(a)). Most scenes have a bad count-only equilibrium, and the worst one gets only
+$23\%$ of the optimum. That's blocking, and random scenes are full of robots of unequal strength.
+Own-only does better here, because with only two or three targets a pile-up leaves little unwatched.
+With as many targets as robots, it gets much worse (\cref{fig:feedback}(b)).
 
-The problem is how robots read the count, since the same count with equal shares does better than
-own-only (\cref{sec:design}). The numbers above are also for the worst equilibrium. If robots take turns at best replies,
-count-only and own-only both average $92\%$ of the optimum, and strength sums $95\%$. On patrol
-with wandering targets, count-only's trouble becomes the typical case (\cref{sec:layouts}).
+Those are the worst equilibria. If robots take turns at best replies, they usually land somewhere
+better, and count-only and own-only come out even, at $92\%$ of the optimum on average. On patrol
+with wandering targets, though, count-only's trouble becomes the typical case (\cref{sec:layouts}).
 % Script: experiments/t1_baselines.py
 
-Which mistakes matter? We gave each robot random errors about each teammate. Strengths off by up to
-$10$ times either way barely hurt: the worst equilibrium averages $0.962$, against $0.972$ with no
-errors. Even completely random directions give $0.943$, better than strength sums, which know the
-strengths but take every view as aligned. Systematic mistakes hurt more: always seeing full overlap,
-or, like own-only, none.
+Which mistakes about teammates matter? I gave robots wrong strengths for their teammates, off by up
+to $10$ times. With errors in both directions, the worst equilibrium lost only one point on average.
+Always overrating teammates cost about three points, and always underrating them cost nothing. So
+misjudging strength is fairly cheap. Assuming that all views line up, or that nobody else is there,
+costs five points, and taking teammates for copies of yourself costs $14$.
 % Script: experiments/t2_beliefs.py
 % Script: experiments/f6_feedback.py
 
 \subsection{Sharing the cost differently}\label{sec:design}
 
-Marginal cost is one way to split a target's reduction among its watchers; equal shares are
-another. The optimal rule of \cref{tab:feedback-ensemble} comes from the linear programs
-of~\cite{paccagnan2020}.
+Marginal cost is one way to split a target's reduction among its watchers. Equal shares are
+another: a count-only robot can be charged $-w_j\ln(1+n_j\alpha_{ij})/n_j$, which needs nothing
+more than the same count. \Cref{tab:feedback-ensemble} also lists the best rule of this kind, from
+the linear programs of~\cite{paccagnan2020}.
 % Q: test_marginal_contribution_is_set_by_the_pair, test_program_values_quoted_in_the_paper
 % Q: test_identical_aligned_robots_have_only_optimal_equilibria, test_equal_shares_overcrowd_identical_robots
-
-Equal shares pay off where robots differ, which is exactly where count-only feedback fails. A
-count-only robot can be charged an equal share, $-w_j\ln(1+n_j\alpha_{ij})/n_j$, from the same
-single count.
 
 \begin{proposition}[Equal shares]\label{prop:equal-shares}
 Under count-only feedback with equal shares, and under own-only feedback (Grimsman et
@@ -95,7 +91,10 @@ the geometry, and this is tight.
 
 \noindent\emph{Why:} with equal shares, a robot moving to its target in $\astar$ joins at most
 $N-1$ others, so it expects at least $1/N$ of what it would add there alone. Under own-only
-feedback, the robot with the most to add alone already brings $1/N$ of the optimum. On random scenes, equal shares lift
-count-only's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$, though of the cheap options only strength sums keep a guarantee that doesn't shrink with $N$.
+feedback, the robot with the most to add alone already brings $1/N$ of the optimum.
+
+On random scenes, equal shares turn count-only from the worst of the cheap options into the best
+(\cref{tab:feedback-ensemble}). The price is the guarantee: it shrinks as the team grows, while the
+one for strength sums doesn't.
 % Q: test_designed_rules_lift_blocking_and_double_up
 % Script: experiments/f8_design.py

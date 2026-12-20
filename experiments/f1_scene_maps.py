@@ -95,7 +95,7 @@ def main() -> None:
             ha="center",
             va="top" if below else "bottom",
         )
-        style.label(ax, -15.5, -14.5, f"score {score:.2f}", fontsize=6.5, color=style.INK_SECONDARY)
+        style.label(ax, -15.5, -14.5, f"$G={score:.2f}$", fontsize=6.5, color=style.INK_SECONDARY)
         ax.set_title(title, loc="left", color=style.INK, fontsize=7)
         print(f"{title}: optimum {best}, score {score:.2f}")
     render.scale_bar(axes[1], 14.0, -14.0, 5.0, fontsize=6)

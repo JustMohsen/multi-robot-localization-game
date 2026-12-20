@@ -1,49 +1,50 @@
 \section{Learning}\label{sec:learning}
 
-An equilibrium only helps if the robots can find it. If each can price every target, taking turns
-at best replies is enough: on the $10{,}000$ scenes of \cref{sec:numerics}, starting from best solo
-targets, it gets $99.2\%$ of the optimum on average, usually after one round. A central greedy
-planner gets $99.3\%$. Learning is for robots that can't do this. We test two rules in which each
-robot sees only its own target and cost, nothing about the others, so they run unchanged under any
-feedback. Costs are divided by $G(\astar)$, so temperatures are in units of the optimum. Real
-robots don't know $G(\astar)$, but they don't need it. With costs in nats and one fixed $\tau$
-between $0.01$ and $0.1$ for every scene, log-linear learning under exact feedback still gets about
-$97\%$ or better, on random scenes and on the random patrols of \cref{sec:layouts}. A temperature of $1$ is too
-hot, and it drops to $85\%$ and $90\%$.
-% Script: experiments/t7_temperature.py
-% Q: test_rewards_in_nats_learn_like_normalized_ones_at_the_scaled_temperature
+An equilibrium only helps if the robots can find it. If each robot can price every target, taking
+turns at best replies is enough: on the $10{,}000$ scenes of \cref{sec:numerics} it gets $99\%$ of
+the optimum on average, usually after one round. That is as good as a central greedy planner.
 % Script: experiments/t1_baselines.py
 % Q: test_best_replies_settle_at_an_equilibrium
+
+Learning is for robots that can't do this. I tested two rules in which each robot sees only its own
+target and cost, so they run unchanged under any feedback.
 
 \emph{Log-linear learning}~\cite{marden2012}: a robot sticks with its target until it
 experiments, with probability $\omega$ per round, by trying a random one. Next round it keeps the
 new target or goes back, with probabilities proportional to $e^{-J_i/\tau}$ for the two costs it
-just saw. As the temperature drops, with $\omega$ tied to it, it spends nearly all its time at the
-potential's minimum~\cite[Thm.~6.1]{marden2012}, so under exact feedback it finds the optimum,
-not just an equilibrium. Count-only feedback has no potential, so
-that guarantee goes.
+just saw. The temperature $\tau$ sets how often it accepts a worse cost. If $\tau$ drops and $\omega$
+shrinks along with it, the team spends nearly all its time at the potential's
+minimum~\cite[Thm.~6.1]{marden2012}, which under exact feedback is the team optimum. I kept
+$\omega$ fixed, so this guarantee doesn't strictly cover my runs; they are a test in simulation.
+Count-only feedback has no potential to begin with.
 
 \emph{Sample experimentation}~\cite{marden2009payoff} works in phases: a robot mostly plays a
 baseline, sometimes tries others, and at the end of the phase switches to one that averaged a
-lower cost by at least $\delta$. It reaches a Nash equilibrium, though not necessarily a good one.
+clearly lower cost. It reaches a Nash equilibrium, though not necessarily a good one.
 % Q: test_log_linear_settles_on_the_optimum, test_sample_experimentation_settles_at_an_equilibrium
+
+I divide costs by $G(\astar)$, which real robots don't know. They don't need it: with raw costs and
+one fixed temperature for every scene, log-linear learning does about as well, as long as that
+temperature isn't too high.
+% Script: experiments/t7_temperature.py
+% Q: test_rewards_in_nats_learn_like_normalized_ones_at_the_scaled_temperature
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/f5_learning.pdf}
-\caption{Learning under exact and count-only feedback. (a)~The swap at $S=19$, $W=4$, every run
+\caption{Learning under different feedback. (a)~The swap at $S=19$, $W=4$, every run
 started at the swap: share of $2000$ runs that have settled on the optimum. (b)~Expected rounds
 for log-linear learning to first reach the optimum from the swap. Lines: exact Markov chain;
 circles: $1000$ simulated runs. (c)~$1000$ random scenes, $10$ runs each: average share of the
-optimum the team would commit to if it stopped at that round. Log-linear: $\tau=0.01$,
-$\omega=0.05$. Sample experimentation: $\varepsilon=0.05$, phases of $50$ rounds,
-$\delta=0.005$.}
+optimum the team would commit to if it stopped at that round, with own-only feedback added.
+Log-linear: $\tau=0.01$, $\omega=0.05$. Sample experimentation: experiments with probability
+$0.05$, phases of $50$ rounds.}
 \label{fig:learning}
 \end{figure*}
 
 \subsection{Bad equilibria are shallow}
 
-To leave an equilibrium a robot has to accept a worse cost for a while. \Cref{thm:curvature}
+To leave an equilibrium, a robot has to accept a worse cost for a while. \Cref{thm:curvature}
 limits how much.
 
 \begin{proposition}[Shallow equilibria]\label{prop:shallow}
@@ -59,32 +60,25 @@ Add \eqref{eq:smooth} to $-\sum_iJ_i(a)\le G(a)$.
 % Q: test_bad_equilibria_are_shallow, test_tight_swap_is_weak_toward_the_optimum
 
 Each term on the left is how much a robot's cost rises if it takes the first step toward the
-optimum. The worse the equilibrium, the smaller the sum, and at the bound it's zero. In the swap
-at $S=19$, $W=4$, the first step out costs $\Delta=2\ln(1+W)-\ln(1+S+W)=0.041$ nats, $0.7\%$ of
-the optimum. Under count-only feedback, which takes the weak robot already there for a copy, it
-costs $\Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S}=0.94$ nats, $23$ times more.
+optimum. The worse the equilibrium, the less that first step can cost. In the swap at $S=19$,
+$W=4$, it costs only $0.7\%$ of the optimum. Under count-only feedback the strong robot takes the
+weak one already there for a copy of itself, and the same step looks $23$ times more expensive.
 % Q: test_swap_barriers_match_rewards, test_canonical_swap_barriers
 
-\subsection{Escaping the swap, and random scenes}
+\subsection{What the robots learn}
 
-A log-linear robot in the swap tries its strong target with probability $\omega/2$ per round and
-keeps it with probability $1/(1+e^{\Delta/\tau})$, so a robot leaving on its own waits a time that grows like
-$e^{\Delta/\tau}$. Under exact feedback the step is too small to matter, and escape takes $100$ to
-$135$ rounds (\cref{fig:learning}(b)). Under count-only feedback the wait first climbs steeply as
-$\tau$ drops, then levels off near $1000$ rounds, $7.5$ times longer than exact at $\tau=0.01$. By
-then, leaving alone is hopeless, and the way out is both robots experimenting at nearly the same
-time: halving $\omega$ makes the wait almost four times longer. Under exact feedback every run of both
-rules settles on the optimum within about $1000$ rounds (\cref{fig:learning}(a)). Under count-only
-feedback, $13\%$ of log-linear runs and $33\%$ of sample-experimentation runs still haven't after
-$3000$.
+Started at the swap, exact feedback gets out easily: every run of both rules settles on the optimum
+within about $1000$ rounds (\cref{fig:learning}(a)). Count-only runs are much slower, and many are
+still stuck after $3000$. For them, leaving alone is nearly hopeless. The way out is for both robots
+to happen to experiment at about the same time (\cref{fig:learning}(b)).
 % Q: test_log_linear_simulation_matches_exact_chain, test_escape_time_grows_with_the_barrier
 % Q: test_leak_thresholds, test_sample_experimentation_leaks_out_of_a_shallow_swap,
 %    test_sample_experimentation_holds_the_swap_under_count_only
 % Script: experiments/f5_learning.py
 
-On random scenes (\cref{fig:learning}(c)), both rules commit to $99\%$ of the optimum on average
-under exact feedback; log-linear learning gets within a point of that by round
-$250$. Under count-only feedback both settle at $90$ to $92\%$, and under strength sums at $95$ to
-$96\%$. Under own-only feedback both settle at $92\%$: each robot just finds its best solo target, so
-learning longer doesn't help. The choice of feedback matters much more here than the choice of learning rule.
+Random scenes answer the second question I started with (\cref{fig:learning}(c)). With exact
+feedback, both rules reach $99\%$ of the optimum on average. With limited feedback they level off
+lower: at $90$ to $92\%$ under count-only and own-only, and at about $95\%$ under strength sums. More rounds don't
+close that gap. Under own-only, for example, each robot just finds its best solo target and stays
+there. So the choice of feedback matters much more here than the choice of learning rule.
 % Script: experiments/f5_learning.py

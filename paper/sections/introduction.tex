@@ -5,8 +5,10 @@ one turn to a second target? A range sensor measures distance, so it pins a targ
 the line of sight but says little about the direction across it. A second robot looking along
 the same line mostly repeats the first. A robot looking from the side fills in what the first
 one missed. So whether to double up depends on the angle between the views, and on what the team
-gives up elsewhere. The question comes up throughout robot state estimation: an estimate is only as
-good as the measurements behind it, so choosing what to measure is part of the job.
+gives up elsewhere.
+
+That leads to the two questions behind this project. When does viewing geometry make a target
+worth two robots' attention? And can the robots learn the right assignment from limited feedback?
 
 A central planner could try every assignment, but there are $M^N$ of them for $N$ robots and $M$
 targets, and it needs everyone's information in one place. A distributed team lets each robot
@@ -18,29 +20,27 @@ that gather information. The catch is that robots can get stuck in an equilibriu
 team's best plan. Because information has diminishing returns, the standard theory guarantees
 every equilibrium at least half of the best possible improvement~\cite{vetta2002}.
 
-This report doesn't invent new machinery. We take these tools, set them up for robots that
-localize targets with range sensors, and work out what they say. What we add is the working-out:
-what viewing angle does to the equilibria, how each kind of missing information fails, and when
-that matters on patrol. Here is what we find.
+The potential game, the equilibrium bound and the learning rules all come from the literature. My
+part is putting them together for robots with range sensors, testing where they hold up, and making
+sense of the results. This is what I found.
 \begin{itemize}
   \item \emph{Geometry sets the worst case.} Two views add up fully only when they are
-    perpendicular, in a sense that accounts for the prior, and otherwise overlap
-    (\cref{lem:pair}). How much views can overlap sets a number $c$, the curvature, and every
-    equilibrium gets at least $1/(1+c)$ of the best improvement (\cref{thm:curvature}). Some
-    scenes hit this bound exactly (\cref{thm:tight}), but the worst equilibria vanish when a view
-    tilts by a few degrees (\cref{sec:bad-equilibria}), and on random scenes they are mild
-    (\cref{sec:numerics}).
-  \item \emph{A wrong picture of the teammates is where the loss is.} Robots that know only how
-    many share their target, and take them for copies of themselves, can get badly stuck
-    (\cref{prop:blocking}). Random mistakes do little harm;
-    systematic ones do (\cref{prop:beliefs,sec:numerics}), most of all when views keep
-    overlapping. Sharing costs equally repairs most of
-    the damage with the same count (\cref{sec:design,sec:layouts}).
-  \item \emph{Good plans are easy to find.} Taking turns at best replies is enough when robots can
-    price every target. When they see only their own exact cost, a simple learning rule gets there in a
-    few hundred rounds, because bad equilibria are shallow (\cref{sec:learning}).
-  \item \emph{Most of this holds beyond the basic game.} It carries over to patrols with moving targets
-    (\cref{sec:patrol}) and to a simulated estimator (\cref{sec:estimation}). With robots unsure of
-    where they are, the guarantee can fail completely, but random scenes barely notice
-    (\cref{sec:pose}).
+    perpendicular, in a sense that accounts for the prior (\cref{lem:pair}). How much views can
+    overlap sets a number $c$, the curvature, and every equilibrium gets at least $1/(1+c)$ of the
+    best improvement (\cref{thm:curvature}). Some scenes hit this bound exactly
+    (\cref{thm:tight}), but on random scenes bad equilibria are mild (\cref{sec:numerics}).
+  \item \emph{A wrong picture of the teammates costs more.} Robots that know only how many share
+    their target, and take them for copies of themselves, can get badly stuck
+    (\cref{prop:blocking}). This hurts most on patrols where views keep overlapping. Splitting the
+    cost equally, from the same count, repairs most of the damage
+    (\cref{sec:design,sec:layouts}).
+  \item \emph{With exact costs, good plans are easy to find.} Taking turns at best replies is
+    enough when robots can price every target. When they see only their own cost, a simple
+    learning rule usually gets there in a few hundred rounds (\cref{sec:learning}).
 \end{itemize}
+
+My reading of these results is that letting robots choose for themselves is not the main problem.
+What they assume about each other is. With exact costs, the team usually ends up close to the best
+plan. The bigger losses come when a robot treats its teammates as copies of itself, or acts as if
+they weren't there. And more information isn't always better: in my patrols, a plain count used well
+beat a more detailed number used badly.

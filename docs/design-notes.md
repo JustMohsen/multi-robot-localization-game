@@ -27,7 +27,7 @@ All four can be written as beliefs about teammates, so one guarantee covers them
 
 **The arc patrol was misleading.** The patrol in the GIF was built to make robots pile onto one target. It made count-only feedback look about as good as own-only. On 200 random layouts with wandering targets, count-only was worse on 95% of them. The broad claims therefore rest on the random layouts.
 
-**Random mistakes hardly matter.** Robots that misjudge their teammates at random still do well. The harm comes from always making the same mistake, such as assuming that every view overlaps or that none do.
+**Misjudging strength hardly matters.** Robots that get their teammates' strengths wrong still do well, even when they are always wrong in the same way. The harm comes from the wrong picture of the team: assuming that teammates are copies, that every view overlaps, or that nobody else is there.
 
 **The better rule beats the better number.** Telling robots their teammates' total strength helps less than sending a plain count and splitting the cost equally. The equal split has a weaker guarantee, though, so the case for it rests on the simulations.
 
@@ -44,13 +44,14 @@ All four can be written as beliefs about teammates, so one guarantee covers them
 
 ## Left out of the paper
 
-Five figures support results that the paper states briefly or omits. Their scripts still run:
+Six figures support results that the paper states briefly or omits. Their scripts still run:
 
 - `f2_crossover.py`: the angle at which doubling up becomes worthwhile
 - `f4_swap_window.py`: how much misalignment a bad equilibrium survives
 - `f8_design.py`: the best count-based rules for sharing the cost
 - `f9_estimator.py`: predicted against simulated uncertainty
 - `f10_moving.py`: the arc patrol with wandering targets
+- `f11_pose.py`: robots unsure of their own positions, where the guarantee can fail
 
 `v4_large_patrol.py` runs twelve robots and twelve targets on a 200 m map. In that larger scene, exact feedback keeps 97% of the reference's information and count-only keeps 79%.
 

@@ -1,27 +1,26 @@
-\section{Tools we build on}\label{sec:background}
+\section{Tools I build on}\label{sec:background}
 
 \emph{Potential games.} Monderer and Shapley~\cite{monderer1996} introduced potential games.
 Arslan, Marden and Shamma~\cite{arslan2007} used them for vehicle--target assignment, charging
 each vehicle its marginal effect on the team, Wolpert and Tumer's wonderful life
-utility~\cite{wolpert2001}, and Li and Marden~\cite{li2013} use such games as a design tool for
+utility~\cite{wolpert2001}. Li and Marden~\cite{li2013} use such games as a design tool for
 distributed optimization. Choi and Lee~\cite{choi2014} built the same game for information
 gathering, range-only tracking included, and reached equilibria with joint strategy fictitious
-play~\cite{marden2009jsfp}; Lee, Park and Choi~\cite{lee2018} plan further ahead. Our game is
+play~\cite{marden2009jsfp}; Lee, Park and Choi~\cite{lee2018} plan further ahead. My game is
 theirs, with linearized range measurements, stated in costs.
 
-\emph{How good equilibria are.} Information gain has diminishing returns, or is submodular,
-when measurements are independent given the target~\cite{krause2005,krause2008}. For such
-problems Vetta~\cite{vetta2002} shows every equilibrium gets half the optimum, or $1/(1+c)$ with
-curvature $c$~\cite{conforti1984}, and Roughgarden~\cite{roughgarden2009} extends such bounds to
-what no-regret learners reach. When only the number of robots on a target matters, one round of
-best replies already guarantees $1/(1+c)$~\cite{konda2024}. Paccagnan, Chandan and
-Marden~\cite{paccagnan2020,chandan2021} design the best ways to share a cost among players, and
-Fisher, Nemhauser and Wolsey~\cite{fisher1978} cover decisions made over many rounds.
+\emph{How good equilibria are.} Information gain has diminishing returns, or is
+\emph{submodular}, when measurements are independent given the target~\cite{krause2005,krause2008}.
+For such problems Vetta~\cite{vetta2002} shows that every equilibrium gets half the optimum, or
+$1/(1+c)$ with curvature $c$~\cite{conforti1984}, and Roughgarden~\cite{roughgarden2009} extends
+such bounds to what learning robots reach. When only the number of robots on a target matters, one
+round of best replies already guarantees $1/(1+c)$~\cite{konda2024}. Paccagnan, Chandan and
+Marden~\cite{paccagnan2020,chandan2021} design the best ways to share a cost among players.
 
 \emph{Missing information.} Grimsman et al.\ bound what is lost when some robots can't see the
 others' choices~\cite{grimsman2020,grimsman2022}; with no robot seeing any, $1/N$ is left. Konda
-et al.~\cite{konda2021} study robots that misjudge what targets are worth. Our cheap feedback
-models misjudge the teammates instead.
+et al.~\cite{konda2021} study robots that misjudge what targets are worth. In my cheap feedback
+models, robots misjudge their teammates instead.
 
 \emph{Learning and sensing.} Log-linear learning~\cite{marden2012} and sample
 experimentation~\cite{marden2009payoff} need only each robot's own cost. Mart\'{\i}nez and

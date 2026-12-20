@@ -1,28 +1,38 @@
 \section{Limits and next steps}\label{sec:discussion}
 
-Everything here is simulated, and the scenes we can check completely are small, with at most six
+Everything here is simulated, and the scenes I can check completely are small, with at most six
 robots and three targets. The whole-run patrol bound assumes sensors turn instantly; once turning
 takes time, only the per-epoch bounds are left. The predictions need priors that are small next to
-the distance. Paths are fixed, so robots can't go looking for targets, and targets are never mixed up.
+the distance. Paths are fixed, so robots can't go looking for targets, and targets are never mixed
+up.
 
-Next come \emph{costs that look ahead}~\cite{lee2018,atanasov2015}, perhaps through state-based
-potential games~\cite{marden2012state}. Then \emph{robots that range one another,} and \emph{sharing
-rules that know the geometry,} such as the Shapley value~\cite{marden2013}.
+I also assume that robots know where they are. If they don't, two ranges can be worth more together
+than apart, because one can pin down the robot that takes the other. Diminishing returns then fail,
+and so does the guarantee.
+% Q: test_a_used_pose_breaks_submodularity_but_not_the_bound, test_stag_hunt_has_an_arbitrarily_bad_equilibrium
+
+Next I would try costs that look ahead~\cite{lee2018,atanasov2015}, perhaps through state-based
+potential games~\cite{marden2012state}, and sharing rules that know the geometry, such as the Shapley
+value~\cite{marden2013}.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Should two robots watch the same target, or split up? It depends on the angle between their views.
-Charging each robot what it changes in the team's uncertainty makes that choice a potential game. When
-robots know their exact costs it works well: taking turns or learning gets $99\%$ of the optimum on
-random scenes.
+I started with two questions.
 
-Bad geometry alone costs little there. The larger losses came from robots with a wrong picture of
-their teammates, and the kind of mistake matters: random errors do little, while always assuming the
-same wrong thing does a lot. So when is it worth telling robots how their views overlap? Mostly when
-views keep overlapping, as when targets wander and sensors reach far. When views rarely overlap, it
-hardly matters.
+\emph{When is a target worth two robots?} When their views come from different enough angles that
+the second one adds more there than it would anywhere else. In the two-robot example, that happens
+once the views are about $23^\circ$ apart. Charging each robot what it changes in the team's
+uncertainty makes this choice a potential game, and the team's best assignment is then always an
+equilibrium. Worse equilibria exist too, but on random scenes they are mild.
 
-If robots can share only one number per target, we would send the count and split the cost equally.
-That did best of the cheap options in our patrols, but the case is empirical: its guarantee shrinks
-as the team grows, while strength sums keep a quarter of the optimum. When robots aren't sure where they are, the guarantees can fail, though our
-random scenes did fine.
+\emph{Can robots learn the assignment from limited feedback?} Partly. Robots that see their exact
+cost learn to within about $1\%$ of the optimum on average. Robots that see only a count, or only
+their own view, level off at $90$ to $92\%$, and more rounds don't help. What holds them back is a
+wrong picture of their teammates. Getting teammates' strengths wrong costs little. Treating them as
+all aligned, or as absent, costs more, and treating them as copies costs the most.
+
+So is it worth telling robots how their views overlap? Mostly when views keep overlapping, as when
+targets wander and sensors reach far. When views rarely overlap, it hardly matters. And if robots can
+share only one number per target, I would send the count and split the cost equally. That did best of
+the cheap options in my patrols, though the case for it comes from simulation: its guarantee shrinks
+as the team grows.

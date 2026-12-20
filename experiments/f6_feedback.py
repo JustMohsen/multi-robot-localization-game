@@ -4,7 +4,7 @@
 less than a given share of the optimum, under each feedback model. Strength sum is exact
 feedback without the directions, so it is drawn in exact's blue, dashed. Equilibria are those of the
 game the robots play under that feedback; every assignment is scored by the true G.
-(b) The own-observation collapse of Proposition 10: N identical robots with aligned views and
+(b) The own-only pile-up of Proposition 10: N identical robots with aligned views and
 M = N targets, the first slightly heavier. Line: closed form; markers: enumeration.
 
 Also writes the summary table paper/figures/f6_table.tex, whose last two rows are count-only
@@ -92,7 +92,7 @@ def main() -> None:
     ax_a.set_xlim(0.3, 1.0)
     ax_a.set_ylim(0, 0.8)
     ax_a.set_xlabel("share of the optimum, $x$")
-    ax_a.set_ylabel("scenes whose worst\nequilibrium earns $< x$")
+    ax_a.set_ylabel("scenes whose worst\nequilibrium gets $< x$")
     ax_a.set_title("(a) random scenes", loc="left", color=style.INK)
 
     n = np.arange(2, 21)
@@ -122,7 +122,7 @@ def main() -> None:
     ax_b.set_xticks([2, 5, 10, 15, 20])
     ax_b.set_xlabel("robots $N$ (and targets $M=N$), aligned views, $s=9$")
     ax_b.set_ylabel("equilibrium / optimum")
-    ax_b.set_title("(b) own-observation collapse", loc="left", color=style.INK)
+    ax_b.set_title("(b) own-only pile-up", loc="left", color=style.INK)
 
     style.save(fig, ROOT, "f6_feedback")
     for feedback, (name, _, _) in MODELS.items():

@@ -26,7 +26,8 @@
 
 \begin{document}
 
-\title{Choosing Where to Look Together:\\A Potential Game for Multi-Robot Target Localization}
+% Slightly smaller than the class default, so the subtitle fits on one line.
+\title{\fontsize{21.5}{26}\selectfont Choosing Where to Look Together:\\A Potential Game for Multi-Robot Target Localization}
 
 \author{\IEEEauthorblockN{Mohsen Diraneyya}
 \IEEEauthorblockA{University of Toronto Institute for Aerospace Studies\\Toronto, Canada}}
@@ -36,16 +37,17 @@
 \begin{abstract}
 A team of robots measuring distances to targets has to decide who watches what. Two robots
 looking at a target from the same direction learn almost the same thing; from different
-directions, they learn much more. We set this up as a game with standard tools. The team's cost
+directions, they learn much more. I set this up as a game with standard tools. The team's cost
 is how uncertain it still is about the targets, and each robot is charged the change it makes to
-that cost, which makes this a potential game: when a robot lowers its own cost, it lowers the
-team's. How much views can overlap sets a number $c$, and every equilibrium then gets at least
-$1/(1+c)$ of the best possible reduction. Random scenes
-often have a bad equilibrium, but a mild one, and robots that see their exact costs learn their way
-out of it. The bigger risk is a wrong picture of the teammates: robots that know only
-how many share their target, and take them for copies of themselves, can get badly stuck. That
-costs most when views keep overlapping, as when targets wander and sensors reach far. The results carry over to patrols, moving targets and a simulated estimator. When robots are unsure of
-where they are, the guarantee can fail, though random scenes stay mild.
+that cost. That makes it a potential game: when a robot lowers its own cost, it lowers the team's
+by the same amount. How much views can overlap sets a number $c$, and every equilibrium gets at
+least $1/(1+c)$ of the best possible reduction. Random scenes often have a bad equilibrium, but a
+mild one, and robots that see their exact costs usually learn their way out of it. The bigger risk
+is a wrong picture of the teammates: robots that know only how many share their target, and take
+them for copies of themselves, can get badly stuck. That costs most when views keep overlapping, as
+when targets wander and sensors reach far. Splitting the cost equally, from the same count, wins
+back most of the loss on patrol. The predictions also hold up in a simulated estimator, as long as
+the targets' uncertainty is small next to their distance.
 \end{abstract}
 
 \input{sections/introduction}
@@ -56,7 +58,6 @@ where they are, the guarantee can fail, though random scenes stay mild.
 \input{sections/learning}
 \input{sections/patrol}
 \input{sections/estimation}
-\input{sections/pose}
 \input{sections/discussion}
 
 \bibliographystyle{IEEEtran}

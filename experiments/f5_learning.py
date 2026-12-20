@@ -8,8 +8,8 @@
 
 Committed profile: the joint profile played most over the last WINDOW rounds.
 
-Both learners also run under strength-sum and own-only feedback on the scenes of (c), from separate
-random streams so the figure's runs are unchanged; those results are printed for the text.
+Both learners also run under own-only and strength-sum feedback on the scenes of (c), from separate
+random streams. Own-only is drawn in (c); both are printed for the text.
 """
 
 from __future__ import annotations
@@ -49,6 +49,7 @@ LEARNERS: dict[str, tuple[Learner, str]] = {
     ),
 }
 FEEDBACK = {Feedback.EXACT: "-", Feedback.COUNT_ONLY: (0, (3.5, 2))}
+OWN_ONLY_DASH = (0, (1, 1.2))
 
 SWAP_ROUNDS, SWAP_RUNS = 3000, 2000
 SCENES_PER_SHAPE, SCENE_RUNS, SCENE_ROUNDS = 100, 10, 3000
@@ -119,7 +120,7 @@ def escape_panel(ax: Axes, rng: np.random.Generator) -> dict[str, float]:
             zorder=4,
         )
         out[str(feedback)] = exact(learner.temperature)
-    style.label(ax, 103, 1350, "count-only", ha="right", va="bottom")
+    style.label(ax, 103, 1350, "count only", ha="right", va="bottom")
     style.label(ax, 103, 165, "exact", ha="right", va="bottom")
     ax.set_yscale("log")
     ax.set_ylim(80, 2500)
@@ -170,14 +171,14 @@ def scenes_panel(ax: Axes, rng: np.random.Generator) -> dict[str, np.ndarray]:
 
 
 def text_scenes(feedback: Feedback, rng: np.random.Generator) -> dict[str, np.ndarray]:
-    """Panel (c)'s scenes under feedback the figure leaves out: final committed shares, for the text.
+    """Panel (c)'s scenes under one more feedback model: learners' committed shares per checkpoint.
 
     Log-linear learning selects the maximizer of the aligned surrogate G^, the potential of
     strength-sum feedback; its true share is reported as "surrogate optimum".
     """
     games = scene_games()
     parts: dict[str, list[np.ndarray]] = {}
-    last = np.array([SCENE_ROUNDS])
+    at = checkpoints(SCENE_ROUNDS)
     for shape in SHAPES:
         group = [g for g in games if (g.n_robots, g.n_targets) == shape]
         table = GameTable.build(group, feedback)
@@ -192,20 +193,22 @@ def text_scenes(feedback: Feedback, rng: np.random.Generator) -> dict[str, np.nd
             )
         for name, (learner, _) in LEARNERS.items():
             history = learn(table, learner, SCENE_ROUNDS, SCENE_RUNS, rng)
-            parts.setdefault(name, []).append(committed_share(table, history, last)[0].ravel())
-    return {key: np.concatenate(value) for key, value in parts.items()}
+            parts.setdefault(name, []).append(
+                committed_share(table, history, at).reshape(len(at), -1)
+            )
+    return {key: np.concatenate(value, axis=-1) for key, value in parts.items()}
 
 
 def legend(fig: Figure) -> None:
     handles = [Line2D([], [], color=color, label=name) for name, (_, color) in LEARNERS.items()] + [
-        Line2D([], [], color=style.INK_SECONDARY, linestyle=dash, label=str(f).replace("_", "-"))
-        for f, dash in FEEDBACK.items()
+        Line2D([], [], color=style.INK_SECONDARY, linestyle=dash, label=str(f).replace("_", " "))
+        for f, dash in (*FEEDBACK.items(), (Feedback.OWN_ONLY, OWN_ONLY_DASH))
     ]
     fig.legend(
         handles=handles,
         loc="lower center",
         bbox_to_anchor=(0.5, 0.98),
-        ncol=4,
+        ncol=5,
         handlelength=2.4,
         columnspacing=1.6,
     )
@@ -219,6 +222,13 @@ def main() -> None:
     swap = swapped_panel(ax_a, np.random.default_rng([SEED, 1]))
     escape = escape_panel(ax_b, np.random.default_rng([SEED, 2]))
     scenes = scenes_panel(ax_c, np.random.default_rng([SEED, 3]))
+    extra = {
+        feedback: text_scenes(feedback, np.random.default_rng([SEED, stream]))
+        for stream, feedback in ((4, Feedback.STRENGTH_SUM), (5, Feedback.OWN_ONLY))
+    }
+    for name, (_, color) in LEARNERS.items():
+        mean = extra[Feedback.OWN_ONLY][name].mean(axis=1)
+        ax_c.plot(scenes["rounds"], mean, color=color, linestyle=OWN_ONLY_DASH, zorder=3)
     legend(fig)
     style.save(fig, ROOT, "f5_learning")
     np.savez(ROOT / "runs" / "f5_scenes.npz", **scenes)
@@ -251,12 +261,13 @@ def main() -> None:
             line += f" | mean@{at[[0, 4, 8, 12]].tolist()} {np.round(mean[[0, 4, 8, 12]], 3)}"
             line += f" within 1% of final by round {settle}"
         print(line)
-    for stream, feedback in ((4, Feedback.STRENGTH_SUM), (5, Feedback.OWN_ONLY)):
+    for feedback, results in extra.items():
         print(f"random scenes under {feedback} feedback, committed share at the last round:")
-        for key, value in text_scenes(feedback, np.random.default_rng([SEED, stream])).items():
+        for key, value in results.items():
+            final = value[-1] if value.ndim == 2 else value
             print(
-                f"  {key:36s} mean {value.mean():.3f} p5 {np.quantile(value, 0.05):.3f} "
-                f"min {value.min():.3f} below 0.99 {np.mean(value < 0.99):.2f}"
+                f"  {key:36s} mean {final.mean():.3f} p5 {np.quantile(final, 0.05):.3f} "
+                f"min {final.min():.3f} below 0.99 {np.mean(final < 0.99):.2f}"
             )
 
 
