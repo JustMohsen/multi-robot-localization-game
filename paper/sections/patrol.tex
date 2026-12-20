@@ -55,8 +55,7 @@ How much views overlap changes as the robots move: the curvature is $0.94$ in th
 $0.42$ once the sweeper has swung north, and $0.08$ at the end, when new views add little to what
 the team knows. In the first epoch the team gets $94\%$ of the epoch's optimum under exact
 feedback, $84\%$ under count-only and $78\%$ under own-only; over all $25$ epochs, $98.5\%$,
-$96.0\%$ and $96.4\%$ (\cref{fig:patrol}). Exact feedback comes within $1\%$ of the myopic
-reference after $8$ epochs, while the cheap models end $1\%$ short after $25$.
+$96.0\%$ and $96.4\%$ (\cref{fig:patrol}).
 
 The sweeper shows a target becoming worth watching. At first its view of the heavy target lines
 up with the herd's, and it would add only $0.85\,$nats there, so it watches a light target. By the
@@ -93,6 +92,5 @@ epochs exact feedback holds $97.7\%$ of the reference's trajectory information, 
 $94.8\%$, count-only $90.2\%$ and own-only $90.6\%$. The random walk keeps views overlapping, with
 curvature $0.92$ late in the run against $0.19$ for still targets, and it erases what own-only
 robots learned about overlap, so late in the run all five sit on the heavy target $72\%$ of the
-time. Wandering up to $1\,$m per epoch leaves exact feedback above $96.9\%$, while own-only falls
-to $83.6\%$.
+time.
 % Script: experiments/f10_moving.py

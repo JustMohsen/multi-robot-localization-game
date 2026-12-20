@@ -3,7 +3,7 @@
 Each dot is one random scene from the default ensemble (N <= 6 robots, M <= 3 targets, noise
 spanning several orders of magnitude): its total curvature c against the worst pure
 equilibrium's share of the optimum, by exhaustive enumeration. The dashed curve is the bound
-1/(1+c) of Theorem 7; the open markers are the aligned two-robot scenes of Theorem 10, which
+1/(1+c) of Theorem 5; the open markers are the aligned two-robot scenes of Theorem 7, which
 attain it.
 """
 
@@ -62,7 +62,7 @@ def main() -> None:
 
     style.label(ax, 0.04, 0.80, r"$1/(1+c)$", color=style.INK_SECONDARY)
     style.label(ax, 0.02, 0.475, "Vetta: 1/2", color=style.INK_SECONDARY)
-    style.label(ax, 0.26, 0.545, "aligned scenes (Thm. 10)", ha="left")
+    style.label(ax, 0.26, 0.545, "aligned scenes (Thm. 7)", ha="left")
     share_optimal = 100 * optimal.mean()
     style.label(
         ax,

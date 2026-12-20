@@ -1,9 +1,13 @@
 \section{Learning}\label{sec:learning}
 
-An equilibrium only helps if the robots can find it. We test two learning rules in which each
-robot sees only its own target and cost, nothing about the others, so they run unchanged under
-any feedback. Costs are divided by the best reduction $G(\astar)$, so temperatures are in units of
-the optimum.
+An equilibrium only helps if the robots can find it. If each can price every target, taking turns
+at best replies is enough: on the $10{,}000$ scenes of \cref{sec:numerics}, starting from best solo
+targets, it gets $99.2\%$ of the optimum on average, usually after one round. A central greedy
+planner gets $99.3\%$. Learning is for robots that can't do this. We test two rules in which each
+robot sees only its own target and cost, nothing about the others, so they run unchanged under any
+feedback. Costs are divided by $G(\astar)$, so temperatures are in units of the optimum.
+% Script: experiments/t1_baselines.py
+% Q: test_best_replies_settle_at_an_equilibrium
 
 \emph{Log-linear learning}~\cite{marden2012}: a robot sticks with its target until it
 experiments, with probability $\omega$ per round, by trying a random one. Next round it keeps the
@@ -62,8 +66,7 @@ A log-linear robot in the swap tries its strong target with probability $\omega/
 keeps it with probability $1/(1+e^{\Delta/\tau})$, so escape time grows like $e^{\Delta/\tau}$
 (\cref{fig:learning}(b)). Under exact feedback the step is too small to matter, and escape takes
 $100$ to $135$ rounds. Under count-only feedback it takes $7.5$ times longer at $\tau=0.01$.
-Sample experimentation leaks out of the exact swap, because the occasional round where both robots
-experiment lands them on the optimum, but holds the count-only one. Under exact feedback every run
+Under exact feedback every run
 of both rules settles on the optimum within about $1000$ rounds (\cref{fig:learning}(a)); under
 count-only feedback only $87\%$ of log-linear runs and $67\%$ of sample-experimentation runs have
 after $3000$.

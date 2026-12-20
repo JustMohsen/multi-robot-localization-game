@@ -24,8 +24,7 @@ optimal. Even among the 5060 scenes with $c>0.8$, where the bound is below $0.56
 equilibrium gets $66\%$. Bad equilibria do get more common in bigger teams, from $13\%$ of
 two-robot scenes to $54\%$ of six-robot scenes, but they stay mild: the median one sits $0.41$
 above its bound. The worst cases need exact alignment and very unequal robots, and random
-placement rarely makes those. Enumeration also reproduces the crossover angle and the swap window
-of \cref{sec:analysis} wherever we checked them.
+placement rarely makes those.
 % Script: experiments/f3_curvature_bound.py, experiments/f2_crossover.py, experiments/f4_swap_window.py
 
 \begin{figure*}[t]
@@ -48,7 +47,7 @@ of \cref{sec:design}.}
 \input{figures/f6_table.tex}
 \end{table}
 
-\subsection{Cheap feedback is the real loss}
+\subsection{What cheap feedback loses}
 
 Exact feedback never drops below $66\%$ (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}).
 Count-only feedback is the worst: $74\%$ of scenes have a bad count-only equilibrium, $2\%$ fall
@@ -56,23 +55,24 @@ below half, and the worst gets $23\%$. That's blocking, and random scenes are fu
 unequal strength. Own-only feedback does better here, with a worst case of $49\%$, because piling
 up needs many robots on few targets (\cref{fig:feedback}(b)).
 
-So more information isn't always better. Count-only tells a robot more than own-only does, yet its
-worst equilibrium is lower in $56\%$ of scenes, because the count comes with the wrong picture of
-the teammates. Strength sums fix exactly that, still with one number per target: they beat
-count-only on $54\%$ of scenes, trail it on $9\%$, and never fall below $57\%$, clearing their
-guarantee from \cref{thm:strength} on every scene. Of count-only's average loss against exact
-feedback, $0.143$, strength sums win back $0.093$. The remaining $0.050$ is the price of ignoring
-directions.
+The count itself isn't to blame; the picture that comes with it is. Count-only's worst equilibrium
+is below own-only's in $56\%$ of scenes, but the same count with equal shares does better than both
+(\cref{sec:design}). It's also a worst case: best replies from the best solo targets
+average $0.923$ under count-only, level with own-only's $0.924$, though its worst scene is still
+lower, $33\%$ against $49\%$. Strength sums correct the picture, still with
+one number per target, and clear their guarantee from \cref{thm:strength} on every scene. They win
+back $0.093$ of count-only's average loss of $0.143$ against exact feedback; the rest is the price
+of ignoring directions. That only ties own-only on the average worst equilibrium, but best replies
+under strength sums get $0.952$.
+% Script: experiments/t1_baselines.py
 % Script: experiments/f6_feedback.py
 
 \subsection{Sharing the cost differently}\label{sec:design}
 
 Marginal cost is one way to split a target's reduction among its watchers; equal shares are
-another. For equal robots with aligned views, linear programs~\cite{paccagnan2020} give each
-rule's exact worst case: at $s=9$ the marginal rule guarantees $0.58$ for any team of two to
-twenty, and equal shares $0.73$ down to $0.67$. Yet there marginal costs already make every
-equilibrium optimal, and equal shares can lose: they crowd two robots of strength $9$ onto
-target~1 even when target~2 is worth up to $0.64$ of it, getting $78\%$.
+another. For equal robots with aligned views there's nothing to fix: marginal costs already make every
+equilibrium optimal. The optimal rule of \cref{tab:feedback-ensemble} comes from the linear programs
+of~\cite{paccagnan2020}.
 % Q: test_marginal_contribution_is_set_by_the_pair, test_program_values_quoted_in_the_paper
 % Q: test_identical_aligned_robots_have_only_optimal_equilibria, test_equal_shares_overcrowd_identical_robots
 
@@ -81,15 +81,15 @@ count-only robot can be charged an equal share, $-w_j\ln(1+n_j\alpha_{ij})/n_j$,
 single count.
 
 \begin{proposition}[Equal shares]\label{prop:equal-shares}
-Under count-only feedback with equal shares, and under own-only feedback, every CCE gets at least
-$G(\astar)/N$ whatever the geometry, and this is tight.
+Under count-only feedback with equal shares, and under own-only feedback (Grimsman et
+al.'s~\cite{grimsman2020} case of all robots blind), every CCE gets at least $G(\astar)/N$ whatever
+the geometry, and this is tight.
 \end{proposition}
 % Q: test_equal_shares_and_own_only_earn_one_over_n, test_weak_robots_crowd_out_a_strong_one
 
 \noindent\emph{Why:} a robot moving to its target in $\astar$ joins at most $N-1$ others, so it
 expects at least $1/N$ of what it would add there alone. On random scenes, equal shares lift
-count-only feedback's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$.
-Strength sums reach $0.922$: they keep a constant guarantee, but on average the better rule beats
-the better number.
+count-only's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$, ahead of
+strength sums' average, though only strength sums keep a constant guarantee.
 % Q: test_designed_rules_lift_blocking_and_double_up
 % Script: experiments/f8_design.py

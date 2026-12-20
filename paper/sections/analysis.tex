@@ -103,7 +103,7 @@ target,
 \end{equation}
 At $c=0$ views never overlap; at $c=1$ some view can become worthless.
 
-\begin{theorem}[Curvature bound]\label{thm:curvature}
+\begin{theorem}[Curvature bound~\cite{vetta2002}]\label{thm:curvature}
 For all assignments $a$ and $\astar$,
 \begin{equation}\label{eq:smooth}
   \sum_{i=1}^N J_i(\astar_i,a_{-i})\ \le\ c\,G(a)-G(\astar).
@@ -113,7 +113,7 @@ $\E[G(a)]\ge G(\astar)/(1+c)$.
 \end{theorem}
 
 \begin{proof}[Idea]
-This is Vetta's argument with curvature added~\cite{vetta2002,roughgarden2009}. Curvature means
+This is Vetta's bound, in the form that also covers CCE~\cite{roughgarden2009}. Curvature means
 every view keeps at least $(1-c)$ of its solo value, whatever else is watched. Adding the views of
 $\astar$ to those of $a$ one at a time and using submodularity gives \eqref{eq:smooth}. Since the
 robots' marginal values never add up to more than $G$, the CCE condition then gives

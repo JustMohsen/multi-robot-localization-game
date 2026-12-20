@@ -36,12 +36,10 @@ $\beta=1$ its NEES averages $2.8$ instead of $2$.
 
 Our scenes sit inside the safe range. In \cref{fig:scene}, $\beta=0.3$, and R1 alone on T1 gets
 $97\%$ of its predicted gain; robots on opposite sides of a target cancel the bending and get
-$99.8\%$. Under a $3\,$m prior R1 gets only $56\%$, and its errors curve along the arc of equal
-range. On the patrol the realized information
+$99.8\%$. Under a $3\,$m prior R1 gets only $56\%$. On the patrol the realized information
 stays within $2\%$ of the prediction and ends $0.5\%$ short, moving targets are tracked as
 honestly, and re-planning each epoch from the filter's estimates ends with the same information
-within sampling error, $56.1$ against $56.0$ nats. The predicted costs can be trusted while each
-prior bends less than about half the range noise across it.
+within sampling error, $56.1$ against $56.0$ nats.
 % Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,
 %    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly,
 %    test_the_estimator_in_the_loop_starts_where_the_plan_does

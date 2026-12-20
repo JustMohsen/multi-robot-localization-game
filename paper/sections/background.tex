@@ -11,11 +11,17 @@ theirs, with linearized range measurements, stated in costs.
 
 \emph{How good equilibria are.} Information gain has diminishing returns, or is submodular,
 when measurements are independent given the target~\cite{krause2005,krause2008}. For such
-problems Vetta~\cite{vetta2002} shows every equilibrium gets half the optimum,
-Roughgarden~\cite{roughgarden2009} extends this to what no-regret learners reach, and curvature
-sharpens it to $1/(1+c)$~\cite{conforti1984,konda2024}. Paccagnan, Chandan and
+problems Vetta~\cite{vetta2002} shows every equilibrium gets half the optimum, or $1/(1+c)$ with
+curvature $c$~\cite{conforti1984}, and Roughgarden~\cite{roughgarden2009} extends such bounds to
+what no-regret learners reach. When only the number of robots on a target matters, one round of
+best replies already guarantees $1/(1+c)$~\cite{konda2024}. Paccagnan, Chandan and
 Marden~\cite{paccagnan2020,chandan2021} design the best ways to share a cost among players, and
 Fisher, Nemhauser and Wolsey~\cite{fisher1978} cover decisions made over many rounds.
+
+\emph{Missing information.} Grimsman et al.\ bound what is lost when some robots can't see the
+others' choices~\cite{grimsman2020,grimsman2022}; with no robot seeing any, $1/N$ is left. Konda
+et al.~\cite{konda2021} study robots that misjudge what targets are worth. Our cheap feedback
+models misjudge the teammates instead.
 
 \emph{Learning and sensing.} Log-linear learning~\cite{marden2012} and sample
 experimentation~\cite{marden2009payoff} need only each robot's own cost. Mart\'{\i}nez and

@@ -4,7 +4,7 @@
 less than a given share of the optimum, under each feedback model. Strength sum is exact
 feedback without the directions, so it is drawn in exact's blue, dashed. Equilibria are those of the
 game the robots play under that feedback; every assignment is scored by the true G.
-(b) The own-observation collapse of Proposition 12: N identical robots with aligned views and
+(b) The own-observation collapse of Proposition 10: N identical robots with aligned views and
 M = N targets, the first slightly heavier. Line: closed form; markers: enumeration.
 
 Also writes the summary table paper/figures/f6_table.tex, whose last two rows are count-only

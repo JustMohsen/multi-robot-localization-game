@@ -26,12 +26,13 @@ localize targets with range sensors, and work out what they say. Here is what we
     equilibrium gets at least $1/(1+c)$ of the best improvement (\cref{thm:curvature}). Some
     scenes hit this bound exactly (\cref{thm:tight}), but tilting a view by a few degrees
     removes their bad equilibria, and random scenes do far better (\cref{sec:numerics}).
-  \item \emph{Cheap feedback is where the loss is.} A robot told only how many teammates share
-    its target can get badly stuck (\cref{prop:blocking}), and on random scenes it does worse
-    than one told nothing about them. Telling it their combined strength instead fixes most of
-    this (\cref{thm:strength}).
-  \item \emph{Learning finds good plans.} Bad equilibria are shallow (\cref{prop:shallow}), so a
-    simple learning rule climbs out of them within a few hundred rounds (\cref{sec:learning}).
+  \item \emph{A wrong picture of the teammates is where the loss is.} Robots that know only how
+    many share their target, and take them for copies of themselves, can get badly stuck
+    (\cref{prop:blocking}). Sending their combined strength, or sharing the cost equally, avoids
+    the worst of it (\cref{thm:strength,sec:design}).
+  \item \emph{Good plans are easy to find.} Taking turns at best replies is enough when robots can
+    price every target. When they see only their own cost, a simple learning rule gets there in a
+    few hundred rounds, because bad equilibria are shallow (\cref{sec:learning}).
   \item \emph{The picture holds beyond the basic game:} on patrol with moving targets
     (\cref{sec:patrol}), against a real estimator (\cref{sec:estimation}), and with robots unsure
     of where they are (\cref{sec:pose}).

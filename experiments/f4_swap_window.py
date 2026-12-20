@@ -3,7 +3,7 @@
 Two robots, two equally weighted targets, identity priors; robot A adds S at target 1 and W at
 target 2, robot B the reverse, with B's views rotated by theta. For each W, S runs from W
 (the swap is optimal) to W^2 + W (the aligned swap is a weak equilibrium earning exactly
-1/(1+c)). Lines: the analytic window of Proposition 9 against the swap's share of the optimum.
+1/(1+c)). Lines: the analytic window of Proposition 6 against the swap's share of the optimum.
 Markers: windows found by bisecting the enumerated equilibrium set.
 """
 
