@@ -1,12 +1,27 @@
 \section{Limits and next steps}\label{sec:discussion}
 
-The patrol bounds hold per epoch, turning costs break them, and the predictions need small priors.
-Paths are fixed, so robots can't go looking for targets, and targets are never mixed up.
-Next come \emph{costs that look ahead}~\cite{lee2018,atanasov2015}, perhaps through state-based potential games~\cite{marden2012state}. Then \emph{robots that range one another,} and \emph{sharing rules
-that know the geometry,} such as the Shapley value~\cite{marden2013}.
+Everything here is simulated, and the scenes we can check completely are small, with at most six
+robots and three targets. The whole-run patrol bound assumes sensors turn instantly; once turning
+takes time, only the per-epoch bounds are left. The predictions need priors that are small next to
+the distance. Paths are fixed, so robots can't go looking for targets, and targets are never mixed up.
+
+Next come \emph{costs that look ahead}~\cite{lee2018,atanasov2015}, perhaps through state-based
+potential games~\cite{marden2012state}. Then \emph{robots that range one another,} and \emph{sharing
+rules that know the geometry,} such as the Shapley value~\cite{marden2013}.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Charge each robot what it changes in the team's uncertainty, and best replies or learning find
-near-optimal assignments. The bigger risk is a systematically wrong picture of teammates, most of
-all when views keep overlapping.
+Should two robots watch the same target, or split up? It depends on the angle between their views.
+Charging each robot what it changes in the team's uncertainty makes that choice a potential game. When
+robots know their exact costs it works well: taking turns or learning gets $99\%$ of the optimum on
+random scenes.
+
+Bad geometry alone costs little there. The larger losses came from robots with a wrong picture of
+their teammates, and the kind of mistake matters: random errors do little, while always assuming the
+same wrong thing does a lot.
+
+If robots can share only one number per target, we would send the count and split the cost equally.
+That did best of the cheap options in our patrols, but the case is empirical: its guarantee shrinks
+as the team grows, while strength sums keep a quarter of the optimum. When views rarely overlap, the
+choice hardly matters. When robots aren't sure where they are, the guarantees can fail, though our
+random scenes did fine.

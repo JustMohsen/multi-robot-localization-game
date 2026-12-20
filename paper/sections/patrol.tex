@@ -6,7 +6,9 @@ static game rebuilt from where the robots are and what the team already knows. T
 a new target takes time, so switching costs measurements.
 Each epoch is still a potential game, so every bound of \cref{sec:analysis} holds inside it. The
 robots negotiate with log-linear learning for $150$ rounds per epoch, starting from the last
-assignment, which is enough for $98.5\%$ of each epoch's optimum under exact feedback.
+assignment, which is enough for $98.5\%$ of each epoch's optimum under exact feedback on the patrol of
+\cref{sec:arc-patrol}. We compare every team with a \emph{myopic reference}, a planner that commits
+each epoch's best assignment but never looks ahead.
 % Q: test_zero_length_paths_without_slew_reproduce_the_static_game,
 %    test_staying_costs_no_slew_and_turning_costs_its_angle, test_information_never_decreases
 % Script: experiments/f7_patrol.py
@@ -52,7 +54,9 @@ Priors are $1\,$m, range noise is $0.3\,$m at $10\,$m, $T=6\,$s, and sensors tur
 
 At first the sweeper's view of the heavy target lines up with the herd's, so it watches a light one.
 By the fourth epoch its view has turned, and exact feedback sends it to the heavy target in most
-runs. Own-only feedback piles up instead (\cref{fig:patrol}(c)).
+runs. Own-only feedback starts with all five piled on the heavy target and
+swings on and off it for several epochs (\cref{fig:patrol}(c)). The early mistakes wash out: these
+targets stay still, and all three teams end within about $1\%$ of the reference.
 % Script: experiments/f7_patrol.py
 
 \subsection{Moving targets}\label{sec:moving}
@@ -78,28 +82,36 @@ With trajectory information as the team's score, \cref{prop:composition} holds f
 \subsection{Random layouts}\label{sec:layouts}
 
 We also drew $200$ patrols at random: three to five robots on loops, figure-eights and
-back-and-forth paths, with three or four targets (\cref{tab:layouts}). With still targets everyone ends within $1\%$ of the reference. With targets wandering $0.5\,$m per
-epoch, views keep overlapping: curvature averages $0.90$ late in the run, against $0.18$ for still
-targets. Exact feedback stays near the
-reference, and count-only ends $13$ points behind it, worse than own-only on $95\%$ of layouts.
-Here the count, read as copies of oneself, is usually worse than nothing. Scored instead by how well
-the team knows where the targets are now, it's worse on $76\%$: its uncertainty ellipses average
-$34\%$ larger than the reference's, own-only's $22\%$ and equal shares' $13\%$. The two fail in opposite ways.
-For count-only, $83\%$ of the loss is the wrong robots on the targets, with the right number on each:
-that's blocking (\cref{prop:blocking}). For own-only, $85\%$ is the wrong number, robots piling up while a
-target goes unwatched. Equal shares (\cref{sec:design}) use the same count and win back three
-quarters of the gap to exact feedback, more than the other cheap options.
+back-and-forth paths, with three or four targets (\cref{tab:layouts}). With still
+targets every team ends within $1\%$ of the reference. With targets wandering $0.5\,$m per epoch,
+views keep overlapping: over the last ten epochs curvature averages $0.90$, against $0.18$ for still
+targets.
+
+That's when the feedback matters. Count-only ends $13$ points behind exact feedback when robots
+learn, and $12$ when they take turns. It also ends behind own-only on $95\%$ of layouts when they
+learn and $80\%$ when they take turns, so here a count read as copies of oneself is usually worse
+than no count at all. A user may care more about where the targets are now than about their whole
+trajectories. Scored that way, learning under count-only is behind own-only on $76\%$ of layouts, and
+its uncertainty ellipses average $34\%$ larger than the reference's, against $22\%$ for own-only and
+$13\%$ for equal shares.
+
+Count-only and own-only fail in opposite ways. We split each epoch's loss for robots taking turns.
+Most of count-only's ($83\%$) comes from the wrong robots on the targets, with the right number on
+each: that's blocking (\cref{prop:blocking}). Most of own-only's ($85\%$) comes from the wrong
+number, with robots piling up while a target goes unwatched. Equal shares (\cref{sec:design}) use the
+same count and win back three quarters of the gap to exact feedback, more than the other cheap
+options.
 % Script: experiments/t3_layouts.py
 
-How much this matters depends on how much views overlap. Taking turns, count-only falls $4\%$ short
-of the reference when targets wander $0.1\,$m per epoch, $8\%$ at $0.25\,$m, $13\%$ at $0.5\,$m and
-$14\%$ at $1\,$m.
+How much this matters depends on how much views overlap. With robots taking turns, count-only falls
+$4\%$ short of the reference when targets wander $0.1\,$m per epoch, $13\%$ at $0.5\,$m and $14\%$
+at $1\,$m. At $1\,$m own-only suffers too, and count-only is behind it on only $60\%$ of layouts.
 % Script: experiments/t5_wander.py
 
 Real sensors also only reach so far. A target out of range is just a view worth nothing, so the
 bounds of \cref{sec:analysis} still hold, and shorter ranges mean less overlap. On the same
-$50\,$m square, with targets wandering $0.5\,$m, the $13\%$ shrinks to $8\%$ when sensors reach
-$35\,$m, $3\%$ at $25\,$m and $1\%$ at $18\,$m. Equal shares do best of the cheap options throughout.
+$50\,$m square, with targets wandering $0.5\,$m, the $13\%$ shrinks to $3\%$ when sensors reach
+$25\,$m and $1\%$ at $18\,$m. Equal shares do best of the cheap options throughout.
 % Script: experiments/t4_range.py
 % Q (max range): test_the_bounds_survive_a_limited_range, test_robots_out_of_range_are_not_counted
 

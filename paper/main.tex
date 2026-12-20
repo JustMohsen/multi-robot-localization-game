@@ -1,4 +1,6 @@
 \documentclass[conference]{IEEEtran}
+% Without T1, XeTeX engines such as Tectonic find no Times and drop all bold and italics.
+\usepackage[T1]{fontenc}
 
 \let\proof\relax
 \let\endproof\relax
@@ -38,12 +40,12 @@ directions, they learn much more. We set this up as a game with standard tools. 
 is how uncertain it still is about the targets, and each robot is charged the change it makes to
 that cost, which makes this a potential game: when a robot lowers its own cost, it lowers the
 team's. How much views can overlap sets a number $c$, and every equilibrium then gets at least
-$1/(1+c)$ of the best possible reduction. The bad cases are rare, fragile and easy for the robots
-to learn their way out of. The bigger risk is a wrong picture of the teammates: robots that know only
+$1/(1+c)$ of the best possible reduction. Random scenes
+often have a bad equilibrium, but a mild one, and robots that see their exact costs learn their way
+out of it. The bigger risk is a wrong picture of the teammates: robots that know only
 how many share their target, and take them for copies of themselves, can get badly stuck. That
-costs most when views keep overlapping, as when targets wander and sensors reach far. The
-picture holds on patrol, with moving targets, against a real estimator, and with robots unsure of
-where they are.
+costs most when views keep overlapping, as when targets wander and sensors reach far. The results carry over to patrols, moving targets and a simulated estimator. When robots are unsure of
+where they are, the guarantee can fail, though random scenes stay mild.
 \end{abstract}
 
 \input{sections/introduction}

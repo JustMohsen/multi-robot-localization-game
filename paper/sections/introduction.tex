@@ -24,8 +24,9 @@ localize targets with range sensors, and work out what they say. Here is what we
     perpendicular, in a sense that accounts for the prior, and otherwise overlap
     (\cref{lem:pair}). How much views can overlap sets a number $c$, the curvature, and every
     equilibrium gets at least $1/(1+c)$ of the best improvement (\cref{thm:curvature}). Some
-    scenes hit this bound exactly (\cref{thm:tight}), but tilting a view by a few degrees
-    removes their bad equilibria (\cref{sec:numerics}).
+    scenes hit this bound exactly (\cref{thm:tight}), but the worst equilibria vanish when a view
+    tilts by a few degrees (\cref{sec:bad-equilibria}), and on random scenes they are mild
+    (\cref{sec:numerics}).
   \item \emph{A wrong picture of the teammates is where the loss is.} Robots that know only how
     many share their target, and take them for copies of themselves, can get badly stuck
     (\cref{prop:blocking}). Random mistakes do little harm;
@@ -33,9 +34,10 @@ localize targets with range sensors, and work out what they say. Here is what we
     overlapping. Sharing costs equally repairs most of
     the damage with the same count (\cref{sec:design,sec:layouts}).
   \item \emph{Good plans are easy to find.} Taking turns at best replies is enough when robots can
-    price every target. When they see only their own cost, a simple learning rule gets there in a
+    price every target. When they see only their own exact cost, a simple learning rule gets there in a
     few hundred rounds, because bad equilibria are shallow (\cref{sec:learning}).
-  \item \emph{The picture holds beyond the basic game:} on patrol with moving targets
-    (\cref{sec:patrol}), against a real estimator (\cref{sec:estimation}), and with robots unsure
-    of where they are (\cref{sec:pose}).
+  \item \emph{Most of this holds beyond the basic game.} It carries over to patrols with moving targets
+    (\cref{sec:patrol}) and to a simulated estimator (\cref{sec:estimation}). With robots unsure of
+    where they are, the guarantee can fail completely, but random scenes barely notice
+    (\cref{sec:pose}).
 \end{itemize}

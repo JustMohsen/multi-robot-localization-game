@@ -27,13 +27,13 @@ The team cost measures how uncertain the team still is,
 \begin{equation}\label{eq:cost}
   J(a)=\sum_{j=1}^M w_j\logdet\Lambda_j(a)^{-1},
 \end{equation}
-the weighted log-area of the targets' uncertainty ellipses, a standard design criterion
-(D-optimality). Mostly we talk about how much an assignment improves on the starting cost $J_0$,
+which, up to a constant, is twice the weighted log-area of the targets' uncertainty ellipses, a
+standard design criterion (D-optimality). Mostly we talk about how much an assignment improves on the starting cost $J_0$,
 the \emph{reduction}
 \begin{equation}\label{eq:objective}
   G(a)=J_0-J(a)=\sum_{j=1}^M w_j\big[\logdet\Lambda_j(a)-\logdet\Lambda_{0,j}\big],
 \end{equation}
-which is also twice the information the ranges carry about the targets. A log-area has no
+which, with unit weights, is twice the information the ranges carry about the targets. A log-area has no
 natural zero, so we judge an assignment by the share of the best reduction it gets,
 $G(a)/G(\astar)$ with $\astar$ minimizing $J$, and call that its share of the optimum.
 
@@ -42,8 +42,7 @@ The robots are the players and the targets their actions. Robot $i$ is charged i
 \begin{equation}\label{eq:wlu}
   J_i(a)=J(a)-J(a_{-i}),
 \end{equation}
-where $a_{-i}$ leaves robot $i$ out. It is never positive: $-J_i$ is the information robot $i$
-adds. An assignment is a \emph{Nash equilibrium} if no robot can lower its own cost by switching
+where $a_{-i}$ leaves robot $i$ out. It is never positive: $-J_i$ is the reduction robot $i$ adds. An assignment is a \emph{Nash equilibrium} if no robot can lower its own cost by switching
 target alone. We also use \emph{coarse correlated equilibria} (CCE), randomized outcomes in which
 no robot expects to do better by always playing one fixed target:
 $\E[J_i(a)]\le\E[J_i(a_i',a_{-i})]$ for every $i$ and $a_i'$. CCE include the Nash equilibria,

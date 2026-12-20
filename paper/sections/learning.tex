@@ -6,10 +6,10 @@ targets, it gets $99.2\%$ of the optimum on average, usually after one round. A 
 planner gets $99.3\%$. Learning is for robots that can't do this. We test two rules in which each
 robot sees only its own target and cost, nothing about the others, so they run unchanged under any
 feedback. Costs are divided by $G(\astar)$, so temperatures are in units of the optimum. Real
-robots don't know $G(\astar)$, but don't need it: with costs in nats and one fixed $\tau$ between
-$0.01$ and $0.1$ for every scene, log-linear learning under exact feedback still gets $97$ to $99\%$
-on random scenes and $98\%$ on the random patrols of \cref{sec:layouts}. At $\tau=1$ it drops to
-$85\%$ and $90\%$.
+robots don't know $G(\astar)$, but they don't need it. With costs in nats and one fixed $\tau$
+between $0.01$ and $0.1$ for every scene, log-linear learning under exact feedback still gets about
+$97\%$ or better, on random scenes and on the random patrols of \cref{sec:layouts}. A temperature of $1$ is too
+hot, and it drops to $85\%$ and $90\%$.
 % Script: experiments/t7_temperature.py
 % Q: test_rewards_in_nats_learn_like_normalized_ones_at_the_scaled_temperature
 % Script: experiments/t1_baselines.py
@@ -68,19 +68,22 @@ costs $\Delta_{\mathrm{c}}=\ln(1+W)-\ln\frac{1+2S}{1+S}=0.94$ nats, $23$ times m
 \subsection{Escaping the swap, and random scenes}
 
 A log-linear robot in the swap tries its strong target with probability $\omega/2$ per round and
-keeps it with probability $1/(1+e^{\Delta/\tau})$, so escape time grows like $e^{\Delta/\tau}$
-(\cref{fig:learning}(b)). Under exact feedback the step is too small to matter, and escape takes
-$100$ to $135$ rounds. Under count-only feedback it takes $7.5$ times longer at $\tau=0.01$.
-Under exact feedback every run
-of both rules settles on the optimum within about $1000$ rounds (\cref{fig:learning}(a)); under
-count-only feedback only $87\%$ of log-linear runs and $67\%$ of sample-experimentation runs have
-after $3000$.
+keeps it with probability $1/(1+e^{\Delta/\tau})$, so a robot leaving on its own waits a time that grows like
+$e^{\Delta/\tau}$. Under exact feedback the step is too small to matter, and escape takes $100$ to
+$135$ rounds (\cref{fig:learning}(b)). Under count-only feedback the wait first climbs steeply as
+$\tau$ drops, then levels off near $1000$ rounds, $7.5$ times longer than exact at $\tau=0.01$. By
+then, leaving alone is hopeless, and the way out is both robots experimenting at nearly the same
+time: halving $\omega$ makes the wait almost four times longer. Under exact feedback every run of both
+rules settles on the optimum within about $1000$ rounds (\cref{fig:learning}(a)). Under count-only
+feedback, $13\%$ of log-linear runs and $33\%$ of sample-experimentation runs still haven't after
+$3000$.
 % Q: test_log_linear_simulation_matches_exact_chain, test_escape_time_grows_with_the_barrier
 % Q: test_leak_thresholds, test_sample_experimentation_leaks_out_of_a_shallow_swap,
 %    test_sample_experimentation_holds_the_swap_under_count_only
 % Script: experiments/f5_learning.py
 
 On random scenes (\cref{fig:learning}(c)), both rules commit to $99\%$ of the optimum on average
-under exact feedback; log-linear learning gets within a point of that by round $250$. Under count-only feedback both settle at $0.90$ to $0.92$. Strength sums land between, at $0.951$ and $0.958$. The feedback sets the
-ceiling, not the learning rule.
+under exact feedback; log-linear learning gets within a point of that by round
+$250$. Under count-only feedback both settle at $90$ to $92\%$, and under strength sums at $95$ to
+$96\%$. The choice of feedback matters much more here than the choice of learning rule.
 % Script: experiments/f5_learning.py

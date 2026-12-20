@@ -57,22 +57,20 @@ of \cref{sec:design}.}
 
 Count-only feedback is the worst (\cref{fig:feedback}(a), \cref{tab:feedback-ensemble}): $74\%$ of scenes have a bad count-only equilibrium, $2\%$ fall
 below half, and the worst gets $23\%$. That's blocking, and random scenes are full of robots of
-unequal strength. Own-only feedback does better here, with a worst case of $49\%$, because piling
-up needs many robots on few targets (\cref{fig:feedback}(b)).
+unequal strength. Own-only feedback does better here, with a worst case of $49\%$, because with only two or three targets a pile-up leaves little unwatched. With as many targets as
+robots, it gets much worse (\cref{fig:feedback}(b)).
 
-The count itself isn't to blame; the picture that comes with it is. Count-only's worst equilibrium
-is below own-only's in $56\%$ of scenes, but the same count with equal shares does better than both
-(\cref{sec:design}). On single scenes it's also a worst case: best replies average $0.923$ under
-count-only, level with own-only's $0.924$. On patrol it becomes the typical case
-(\cref{sec:layouts}). Strength sums only tie own-only on the average worst equilibrium, but best
-replies under them get $0.952$.
+The problem is how robots read the count, since the same count with equal shares does better than
+own-only (\cref{sec:design}). The numbers above are also for the worst equilibrium. If robots take turns at best replies,
+count-only and own-only both average $92\%$ of the optimum, and strength sums $95\%$. On patrol
+with wandering targets, count-only's trouble becomes the typical case (\cref{sec:layouts}).
 % Script: experiments/t1_baselines.py
 
 Which mistakes matter? We gave each robot random errors about each teammate. Strengths off by up to
 $10$ times either way barely hurt: the worst equilibrium averages $0.962$, against $0.972$ with no
-errors, and even random directions give $0.943$, more than the $0.922$ of strength sums, which take
-every view as aligned. What hurts is a systematic mistake: always seeing full overlap, or, like
-own-only, none.
+errors. Even completely random directions give $0.943$, better than strength sums, which know the
+strengths but take every view as aligned. Systematic mistakes hurt more: always seeing full overlap,
+or, like own-only, none.
 % Script: experiments/t2_beliefs.py
 % Script: experiments/f6_feedback.py
 
@@ -95,9 +93,9 @@ the geometry, and this is tight.
 \end{proposition}
 % Q: test_equal_shares_and_own_only_earn_one_over_n, test_weak_robots_crowd_out_a_strong_one
 
-\noindent\emph{Why:} a robot moving to its target in $\astar$ joins at most $N-1$ others, so it
-expects at least $1/N$ of what it would add there alone. On random scenes, equal shares lift
-count-only's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$, though only
-strength sums keep a constant guarantee.
+\noindent\emph{Why:} with equal shares, a robot moving to its target in $\astar$ joins at most
+$N-1$ others, so it expects at least $1/N$ of what it would add there alone. Under own-only
+feedback, the robot with the most to add alone already brings $1/N$ of the optimum. On random scenes, equal shares lift
+count-only's average from $0.829$ to $0.937$ and its worst case from $23\%$ to $54\%$, though of the cheap options only strength sums keep a guarantee that doesn't shrink with $N$.
 % Q: test_designed_rules_lift_blocking_and_double_up
 % Script: experiments/f8_design.py

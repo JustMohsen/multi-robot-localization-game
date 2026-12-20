@@ -27,17 +27,21 @@ realized gain falls short of the prediction by about
   \ln\!\big(1+\tfrac34\beta^2\big),\qquad\beta=\frac{\sigma_0^2}{d\,\sigma},
 \end{equation}
 the latter for strong ranges. What matters is how far the prior bends across the range,
-$\sigma_0^2/d$, compared with the noise. The prediction stays within $5\%$
-while $\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9$ and $100$. Past that, the filter also grows overconfident.
+$\sigma_0^2/d$, compared with the noise. In simulation the prediction stays within $5\%$ while
+$\beta$ is below about $0.2$, $0.4$ and $0.6$ for strengths $\alpha=1$, $9$ and $100$.
+With wider priors the filter also grows overconfident.
+\Cref{eq:sag} agrees for the two stronger ranges but is too generous at $\alpha=1$, where it says
+$0.3$.
 % Q: test_small_priors_match_the_prediction, test_curvature_loss_predicts_the_monte_carlo,
 %    test_large_priors_make_the_estimator_overconfident
 % Script: experiments/f9_estimator.py
 
 The example sits inside the safe range: R1 alone on T1 gets $97\%$ of its predicted gain, and robots
 on opposite sides of a target cancel the bending and get $99.8\%$. On the arc patrol the realized information
-stays within $2\%$ of the prediction and ends $0.5\%$ short, and moving targets are tracked
-as honestly. On $100$ of the random wandering layouts, the estimator's actual errors rank the five
-feedback models of \cref{tab:layouts} in the predicted order.
+stays within $2\%$ of the prediction and ends $0.5\%$ short, and the filter's stated uncertainty stays honest with moving targets too. On $100$ of the random wandering layouts, the estimator's actual errors rank the five
+feedback models of \cref{tab:layouts} in the predicted order. Four of them lose about what we
+predict. Strength sums lose more: $0.22$ nats of extra log-area over the reference, where we
+predicted $0.16$. We don't know why.
 % Script: experiments/t6_linearization.py
 % Q: test_opposed_views_cancel_the_curvature, test_a_robot_that_stands_still_takes_the_games_ranges,
 %    test_tracking_the_patrol_realizes_the_prediction, test_moving_targets_are_tracked_honestly,
